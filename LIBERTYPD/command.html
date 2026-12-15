@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LCPD — القيادة الميدانية</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #07090d;
+      --bg-panel: #0d1117;
+      --bg-card: #121721;
+      --border-color: #1f2735;
+      --gold: #f59e0b;
+      --gold-dim: rgba(245, 158, 11, 0.15);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.15);
+      --cyan: #38bdf8;
+      --green: #10b981;
+      --text-main: #f3f4f6;
+      --text-muted: #8b949e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Cairo', sans-serif;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Top Command Navbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(7, 9, 13, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.75rem 1.5rem;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .brand-badge {
+      width: 44px; height: 38px; border-radius: 8px;
+      background: var(--gold-dim); border: 1px solid var(--gold);
+      display: grid; place-items: center; color: var(--gold); font-weight: 900; font-size: 0.85rem;
+    }
+    .brand h1 { font-size: 1rem; font-weight: 900; letter-spacing: 0.5px; }
+    .brand span { font-size: 0.7rem; color: var(--text-muted); display: block; }
+
+    .nav-links { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .nav-btn {
+      background: transparent; border: 1px solid transparent;
+      color: var(--text-muted); padding: 0.38rem 0.68rem;
+      border-radius: 6px; cursor: pointer; font-family: inherit;
+      font-size: 0.78rem; font-weight: 700; transition: 0.2s;
+    }
+    .nav-btn:hover { color: var(--text-main); background: var(--bg-card); }
+    .nav-btn.active {
+      color: var(--gold); background: var(--gold-dim);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .topbar-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .status-pill {
+      font-size: 0.75rem; padding: 0.35rem 0.7rem; border-radius: 6px;
+      background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3);
+      color: var(--green); display: flex; align-items: center; gap: 6px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .btn-admin {
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      color: var(--text-main); padding: 0.4rem 0.85rem; border-radius: 6px;
+      cursor: pointer; font-family: inherit; font-size: 0.8rem; font-weight: 700;
+    }
+    .btn-admin.unlocked { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+    .btn-staff {
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--cyan); padding: 0.4rem 0.8rem; border-radius: 6px;
+      cursor: pointer; font-family: inherit; font-size: 0.8rem; font-weight: 700;
+    }
+    .btn-staff.active-staff {
+      background: rgba(16, 185, 129, 0.15); border-color: var(--green); color: var(--green);
+    }
+
+    /* Layout with Tactical Left Timeline */
+    .main-wrapper {
+      display: grid; grid-template-columns: 90px 1fr; min-height: calc(100vh - 65px);
+    }
+    .timeline-rail {
+      border-left: 1px solid var(--border-color);
+      padding: 1.5rem 0.5rem; display: flex; flex-direction: column; align-items: center;
+      position: relative; background: #090c11;
+    }
+    .clock-box { text-align: center; margin-bottom: 1.5rem; }
+    .clock-time { font-size: 1.25rem; font-weight: 800; color: var(--gold); }
+    .clock-sub { font-size: 0.65rem; color: var(--text-muted); letter-spacing: 1px; }
+    .rail-line {
+      width: 2px; flex: 1; background: linear-gradient(to bottom, var(--gold), var(--border-color));
+      position: relative;
+    }
+    .rail-node {
+      width: 10px; height: 10px; background: var(--gold); transform: rotate(45deg);
+      position: absolute; left: -4px; top: 20%; box-shadow: 0 0 10px var(--gold);
+    }
+
+    .content-area { padding: 2rem; max-width: 1440px; width: 100%; margin: 0 auto; }
+    .section-view { display: none; animation: fadeIn 0.25s ease; }
+    .section-view.active { display: block; }
+    @keyframes fadeIn { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
+
+    .hero-header {
+      border-bottom: 1px dashed var(--border-color); padding-bottom: 1.25rem; margin-bottom: 1.75rem;
+      display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;
+    }
+    .hero-tag { font-size: 0.75rem; color: var(--gold); letter-spacing: 1px; }
+    .hero-title { font-size: 2.5rem; font-weight: 900; line-height: 1.1; letter-spacing: -0.5px; }
+    .hero-sub { color: var(--text-muted); font-size: 0.95rem; margin-top: 0.25rem; }
+
+    /* Chain of Command Portrait Cards */
+    .coc-tier { margin-bottom: 2.25rem; }
+    .tier-title {
+      font-size: 0.85rem; color: var(--gold); border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.45rem; margin-bottom: 1.1rem; display: flex; align-items: center; gap: 8px;
+    }
+    .coc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 1.15rem;
+    }
+    .coc-portrait-card {
+      position: relative;
+      height: 350px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: linear-gradient(160deg, #161d2b 0%, #090c12 100%);
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .coc-portrait-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+    .coc-portrait-card img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      z-index: 0;
+    }
+    .coc-placeholder-icon {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 4rem;
+      color: rgba(255, 255, 255, 0.08);
+      z-index: 0;
+    }
+    .coc-overlay {
+      position: relative;
+      z-index: 1;
+      padding: 2.2rem 1rem 1rem;
+      background: linear-gradient(to top, rgba(5, 7, 11, 0.96) 0%, rgba(5, 7, 11, 0.72) 55%, transparent 100%);
+    }
+    .coc-top-badges {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .coc-sector-tag {
+      background: rgba(7, 9, 13, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e5e7eb;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .coc-callsign-badge {
+      background: rgba(7, 9, 13, 0.85);
+      border: 1px solid var(--gold);
+      color: var(--gold);
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .coc-name {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.2;
+      margin-bottom: 0.2rem;
+    }
+    .coc-rank {
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+    .coc-sub-unit {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    /* Grouped Personnel Sections */
+    .rank-group { margin-bottom: 1.85rem; }
+    .rank-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0b0f16;
+      border: 1px solid var(--border-color);
+      border-right: 4px solid var(--gold);
+      padding: 0.65rem 1rem;
+      border-radius: 8px 8px 0 0;
+      border-bottom: none;
+    }
+    .rank-group-title { font-weight: 900; font-size: 0.98rem; color: var(--text-main); }
+    .rank-group-count {
+      font-size: 0.75rem;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--gold-dim);
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    /* Units / Deployment Bars */
+    .unit-list { display: flex; flex-direction: column; gap: 0.85rem; }
+    .unit-row {
+      background: var(--bg-panel); border: 1px solid var(--border-color);
+      padding: 1rem 1.25rem; border-radius: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }
+    .unit-left { display: flex; align-items: center; gap: 1.25rem; flex: 1; min-width: 260px; }
+    .unit-count { font-size: 2rem; font-weight: 800; color: var(--gold); min-width: 60px; }
+    .unit-badge {
+      font-size: 0.7rem; padding: 2px 6px; border: 1px solid var(--border-color);
+      color: var(--text-muted); border-radius: 4px; display: inline-block; margin-bottom: 4px;
+    }
+    .seg-bar { display: flex; gap: 3px; margin-top: 6px; flex-wrap: wrap; }
+    .seg { width: 8px; height: 12px; background: var(--border-color); border-radius: 2px; }
+    .seg.on { background: var(--gold); }
+
+    /* Wings Badges */
+    .wings-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+    .wing-tag {
+      font-size: 0.72rem; font-weight: 700; padding: 2px 7px; border-radius: 5px;
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+    }
+    .wings-checklist {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.45rem; background: var(--bg-main); border: 1px solid var(--border-color);
+      padding: 0.65rem; border-radius: 6px;
+    }
+    .wing-check-item {
+      display: flex; align-items: center; gap: 6px; font-size: 0.8rem; cursor: pointer;
+    }
+    .wing-check-item input { width: auto; }
+
+    /* Personnel Table */
+    .toolbar { display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .search-input {
+      flex: 1; min-width: 210px; background: var(--bg-panel); border: 1px solid var(--border-color);
+      color: var(--text-main); padding: 0.6rem 1rem; border-radius: 6px; font-family: inherit;
+    }
+    .table-wrap { overflow-x: auto; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 0 0 8px 8px; }
+    table { width: 100%; border-collapse: collapse; text-align: right; }
+    th, td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.88rem; }
+    th { color: var(--text-muted); font-size: 0.75rem; background: #0a0d13; }
+    tr:hover { background: rgba(255,255,255,0.02); }
+
+    /* Delegated & Admin Visibility */
+    .points-cell { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pts-controls { display: none; align-items: center; gap: 4px; }
+    body.admin-mode .pts-controls,
+    body.can-points .pts-controls { display: inline-flex; }
+
+    .section-crud { display: none; }
+    body.admin-mode .section-crud { display: inline-flex; gap: 4px; align-items: center; }
+    body.can-coc .sec-crud-coc { display: inline-flex; gap: 4px; align-items: center; }
+    body.can-personnel .sec-crud-personnel { display: inline-flex; gap: 4px; align-items: center; }
+    body.can-deployment .sec-crud-deployment { display: inline-flex; gap: 4px; align-items: center; }
+    body.can-motorpool .sec-crud-motorpool { display: inline-flex; gap: 4px; align-items: center; }
+    body.can-penal .sec-crud-penal { display: inline-flex; gap: 4px; align-items: center; }
+    body.can-promotions .sec-crud-promotions { display: inline-flex; gap: 4px; align-items: center; }
+    body.can-protocols .sec-crud-protocols { display: inline-flex; gap: 4px; align-items: center; }
+    body.can-orders .sec-crud-orders { display: inline-flex; gap: 4px; align-items: center; }
+
+    /* Motor Pool (Vehicles) */
+    .veh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1.25rem; }
+    .veh-card {
+      background: var(--bg-panel); border: 1px solid var(--border-color);
+      border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .veh-img {
+      height: 165px; background: linear-gradient(135deg, #111827, #07090d);
+      display: flex; align-items: center; justify-content: center; position: relative;
+      border-bottom: 1px solid var(--border-color); overflow: hidden;
+    }
+    .veh-img img { width: 100%; height: 100%; object-fit: cover; }
+    .veh-code {
+      position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.8);
+      border: 1px solid var(--gold); color: var(--gold); padding: 2px 8px; font-size: 0.75rem; border-radius: 4px;
+    }
+    .veh-body { padding: 1.15rem; flex: 1; }
+    .veh-specs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;
+      margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color);
+      text-align: center;
+    }
+    .spec-val { font-weight: 800; color: var(--cyan); font-size: 1rem; }
+    .spec-lbl { font-size: 0.7rem; color: var(--text-muted); }
+
+    /* Penal Code Calculator */
+    .pc-layout { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start; }
+    @media (max-width: 960px) { .pc-layout { grid-template-columns: 1fr; } .main-wrapper { grid-template-columns: 1fr; } .timeline-rail { display: none; } }
+    .cat-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .cat-tab {
+      background: var(--bg-panel); border: 1px solid var(--border-color);
+      color: var(--text-muted); padding: 0.5rem 0.9rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-weight: 700; font-size: 0.85rem;
+    }
+    .cat-tab.active { border-color: var(--gold); color: var(--gold); background: var(--gold-dim); }
+    .pc-item {
+      background: var(--bg-panel); border: 1px solid var(--border-color);
+      padding: 0.85rem 1rem; border-radius: 8px; margin-bottom: 0.6rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    }
+    .pc-num {
+      border: 1px solid var(--red); color: var(--red); padding: 2px 7px;
+      border-radius: 4px; font-size: 0.75rem; margin-left: 0.6rem;
+    }
+    .pc-meta { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+    .pc-tags span {
+      display: inline-block; font-size: 0.75rem; padding: 2px 8px; border-radius: 4px;
+      background: #161d29; border: 1px solid var(--border-color); margin-left: 6px; margin-top: 6px;
+    }
+    .qty-box { display: flex; align-items: center; gap: 0.5rem; }
+    .qty-btn {
+      width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border-color);
+      background: var(--bg-card); color: var(--text-main); cursor: pointer; font-weight: 800;
+    }
+    .qty-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+    .calc-summary {
+      position: sticky; top: 80px; background: var(--bg-panel);
+      border: 1px solid var(--gold); border-radius: 10px; padding: 1.25rem;
+    }
+    .sum-row { display: flex; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid var(--border-color); }
+
+    /* Promotions Cards */
+    .promo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 1.2rem;
+    }
+    .promo-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-top: 3px solid var(--gold);
+      border-radius: 10px;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .promo-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .promo-path {
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .promo-rank-pill {
+      background: var(--gold-dim);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: var(--gold);
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .promo-arrow { color: var(--cyan); font-weight: 900; }
+    .promo-stat-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      background: #090d14;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.65rem;
+      text-align: center;
+    }
+    .promo-stat-val { font-weight: 800; font-size: 0.88rem; color: var(--cyan); }
+    .promo-stat-lbl { font-size: 0.68rem; color: var(--text-muted); }
+    .promo-reqs {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.85rem;
+      color: #d1d5db;
+    }
+    .promo-reqs li::before {
+      content: "◆ ";
+      color: var(--gold);
+      font-weight: 800;
+    }
+    .promo-note {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #bae6fd;
+      padding: 0.65rem 0.8rem;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      white-space: pre-line;
+    }
+
+    /* Department Orders */
+    .orders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1rem; }
+    .order-card {
+      background: var(--bg-panel); border: 1px solid var(--border-color);
+      padding: 1.25rem; border-radius: 8px; transition: 0.2s;
+    }
+    .order-card:hover { border-color: var(--gold); }
+
+    /* Admin Controls */
+    .admin-block { display: none; }
+    body.admin-mode .admin-block { display: flex; }
+
+    .staff-banner {
+      display: none;
+      background: rgba(56, 189, 248, 0.1); border: 1px solid var(--cyan);
+      padding: 0.7rem 1.25rem; border-radius: 8px; margin-bottom: 1.25rem;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;
+    }
+    body.delegated-mode:not(.admin-mode) .staff-banner { display: flex; }
+
+    .btn-primary {
+      background: var(--gold); color: #000; border: none; padding: 0.55rem 1rem;
+      border-radius: 6px; font-weight: 800; cursor: pointer; font-family: inherit;
+    }
+    .btn-danger {
+      background: var(--red-dim); color: var(--red); border: 1px solid var(--red);
+      padding: 0.3rem 0.6rem; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 0.75rem;
+    }
+    .admin-bar {
+      background: rgba(239, 68, 68, 0.1); border: 1px solid var(--red);
+      padding: 0.75rem 1.25rem; border-radius: 8px; margin-bottom: 1.5rem;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 200;
+      display: none; place-items: center; padding: 1rem;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal-box {
+      background: var(--bg-panel); border: 1px solid var(--gold);
+      width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto;
+      border-radius: 10px; padding: 1.5rem;
+    }
+    .form-group { margin-bottom: 0.9rem; }
+    .form-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; background: var(--bg-main); border: 1px solid var(--border-color);
+      color: var(--text-main); padding: 0.55rem 0.75rem; border-radius: 6px; font-family: inherit;
+    }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .staff-item-row {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;
+      background: var(--bg-main); border: 1px solid var(--border-color);
+      padding: 0.65rem 0.8rem; border-radius: 6px; margin-bottom: 0.5rem; font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">LCPD</div>
+      <div>
+        <h1>LCPD // القيادة الميدانية</h1>
+        <span class="mono">SECTOR: LIBERTY CITY // V3.0</span>
+      </div>
+    </div>
+
+    <nav class="nav-links" id="mainNav">
+      <button type="button" class="nav-btn active" data-tab="coc">01 التسلسل القيادي</button>
+      <button type="button" class="nav-btn" data-tab="personnel">02 سجل الأفراد</button>
+      <button type="button" class="nav-btn" data-tab="deployment">03 التوزيع الميداني</button>
+      <button type="button" class="nav-btn" data-tab="motorpool">04 المركبات</button>
+      <button type="button" class="nav-btn" data-tab="penal">05 قانون العقوبات</button>
+      <button type="button" class="nav-btn" data-tab="promotions">06 متطلبات الترقية</button>
+      <button type="button" class="nav-btn" data-tab="protocols">07 البروتوكولات</button>
+      <button type="button" class="nav-btn" data-tab="orders">08 أوامر القسم</button>
+      <a href="apply.html" class="nav-btn" style="text-decoration:none; color:var(--cyan);">09 بوابة التقديم ↗</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <div class="status-pill mono"><span class="dot"></span> FIREBASE SYNC</div>
+      <button type="button" class="btn-staff" id="staffLoginBtn">توزيع الصلاحيات</button>
+      <button type="button" class="btn-admin" id="adminToggleBtn">🔒 وضع القيادة</button>
+    </div>
+  </header>
+
+  <div class="main-wrapper">
+    <!-- Left Tactical Timeline -->
+    <aside class="timeline-rail">
+      <div class="clock-box">
+        <div class="clock-time mono" id="liveClock">00:00</div>
+        <div class="clock-sub mono">LCPD</div>
+      </div>
+      <div class="rail-line"><div class="rail-node"></div></div>
+      <div class="clock-box" style="margin-top:1.5rem; margin-bottom:0;">
+        <div class="clock-sub mono">10-4</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content-area">
+
+      <!-- Delegated Access Banner -->
+      <div class="staff-banner" id="staffBanner">
+        <div>
+          <strong style="color:var(--cyan);">🛡️ صلاحيات موزعة مفعلة:</strong>
+          <span style="font-size:0.85rem; color:var(--text-muted);" id="staffBannerText">أنت داخل بصلاحياتك المحددة.</span>
+        </div>
+        <button type="button" class="btn-danger" id="staffLogoutBtn">تسجيل خروج</button>
+      </div>
+
+      <!-- Admin Control Strip -->
+      <div class="admin-bar admin-block" id="adminBar">
+        <div>
+          <strong style="color:var(--red);">⚡ وضع التحكم القيادي مفعل:</strong>
+          <span style="font-size:0.85rem; color:var(--text-muted);">أي إضافة أو تعديل أو حذف يُحفظ مباشرة في Firebase ويظهر للجميع.</span>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" class="btn-primary" id="exportBtn">📥 تصدير نسخة البيانات</button>
+          <button type="button" class="btn-danger" id="resetBtn">إعادة ضبط المصنع</button>
+        </div>
+      </div>
+
+      <!-- 01 CHAIN OF COMMAND -->
+      <section class="section-view active" id="tab-coc">
+        <div class="hero-header">
+          <div>
+            <div class="hero-tag mono">OFFICIAL HIERARCHY // LCPD</div>
+            <h2 class="hero-title">CHAIN OF COMMAND</h2>
+            <p class="hero-sub">التسلسل القيادي والرتب العليا في LCPD مع صور القيادات</p>
+          </div>
+          <button type="button" class="btn-primary section-crud sec-crud-coc" data-open-modal="coc">+ إضافة قيادي</button>
+        </div>
+        <div id="cocContainer"></div>
+      </section>
+
+      <!-- 02 PERSONNEL -->
+      <section class="section-view" id="tab-personnel">
+        <div class="hero-header">
+          <div>
+            <div class="hero-tag mono">PERSONNEL DATABASE // LCPD</div>
+            <h2 class="hero-title">PERSONNEL</h2>
+            <p class="hero-sub">سجل أفراد LCPD مرتباً من CHIEF OF LSPD إلى Cadet حسب الرتب والونقات</p>
+          </div>
+          <button type="button" class="btn-primary section-crud sec-crud-personnel" data-open-modal="officer">+ إضافة عسكري جديد</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" class="search-input" id="officerSearch" placeholder="ابحث بالاسم، الكود (مثال: C-1)، الديسكورد، الرتبة، أو الونق...">
+          <select class="search-input" style="max-width:240px;" id="unitFilter"></select>
+        </div>
+
+        <div id="officersGroupedContainer"></div>
+      </section>
+
+      <!-- 03 DEPLOYMENT -->
+      <section class="section-view" id="tab-deployment">
+        <div class="hero-header">
+          <div>
+            <div class="hero-tag mono">TACTICAL UNITS // LCPD</div>
+            <h2 class="hero-title">DEPLOYMENT</h2>
+            <p class="hero-sub">التوزيع الميداني وأعداد القوة البشرية في كل قسم بـ LCPD</p>
+          </div>
+        </div>
+        <div class="unit-list" id="deploymentList"></div>
+      </section>
+
+      <!-- 04 MOTOR POOL -->
+      <section class="section-view" id="tab-motorpool">
+        <div class="hero-header">
+          <div>
+            <div class="hero-tag mono">FLEET & INTERCEPTORS // LCPD</div>
+            <h2 class="hero-title">MOTOR POOL</h2>
+            <p class="hero-sub">أسطول المركبات والدوريات المعتمدة في LCPD وسرعاتها القصوى</p>
+          </div>
+          <button type="button" class="btn-primary section-crud sec-crud-motorpool" data-open-modal="vehicle">+ إضافة مركبة جديدة</button>
+        </div>
+        <div class="veh-grid" id="vehiclesGrid"></div>
+      </section>
+
+      <!-- 05 PENAL CODE -->
+      <section class="section-view" id="tab-penal">
+        <div class="hero-header">
+          <div>
+            <div class="hero-tag mono">VIOLATIONS BOOK // LCPD</div>
+            <h2 class="hero-title">PENAL CODE</h2>
+            <p class="hero-sub">قانون العقوبات وحاسبة الغرامات ومدة السجن الميدانية</p>
+          </div>
+          <button type="button" class="btn-primary section-crud sec-crud-penal" data-open-modal="penal">+ إضافة مخالفة جديدة</button>
+        </div>
+
+        <div class="pc-layout">
+          <div>
+            <div class="toolbar">
+              <input type="text" class="search-input" id="penalSearch" placeholder="ابحث عن مخالفة بالاسم أو الرقم...">
+            </div>
+            <div class="cat-tabs" id="penalCatTabs">
+              <button type="button" class="cat-tab active" data-cat="ALL">الكل</button>
+              <button type="button" class="cat-tab" data-cat="traffic">المخالفات المرورية</button>
+              <button type="button" class="cat-tab" data-cat="general">المخالفات العامة</button>
+              <button type="button" class="cat-tab" data-cat="criminal">المخالفات الجنائية</button>
+            </div>
+            <div id="penalList"></div>
+          </div>
+
+          <!-- Calculator Summary -->
+          <div class="calc-summary">
+            <h3 style="color:var(--gold); margin-bottom:0.75rem;">⚖️ ملخص المحضر والحاسبة</h3>
+            <div id="selectedViolations" style="font-size:0.85rem; color:var(--text-muted); max-height:220px; overflow-y:auto; margin-bottom:0.75rem;">
+              لم يتم تحديد أي مخالفة بعد.
+            </div>
+            <div class="sum-row">
+              <span>إجمالي الغرامة:</span>
+              <strong class="mono" style="color:var(--green); font-size:1.2rem;" id="totalFine">$0</strong>
+            </div>
+            <div class="sum-row">
+              <span>إجمالي السجن:</span>
+              <strong class="mono" style="color:var(--red); font-size:1.2rem;" id="totalJail">0 شهر</strong>
+            </div>
+            <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+              <button type="button" class="btn-primary" id="copyVerdictBtn" style="flex:1;">📋 نسخ التقرير</button>
+              <button type="button" class="btn-danger" id="clearCalcBtn">مسح</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 PROMOTION REQUIREMENTS -->
+      <section class="section-view" id="tab-promotions">
+        <div class="hero-header">
+          <div>
+            <div class="hero-tag mono">PROMOTION SYSTEM // LCPD</div>
+            <h2 class="hero-title">PROMOTION REQUIREMENTS</h2>
+            <p class="hero-sub">متطلبات الترقية المرتبة بين الرتب مع إمكانية التصفية والتعديل المباشر</p>
+          </div>
+          <button type="button" class="btn-primary section-crud sec-crud-promotions" data-open-modal="promotion">+ إضافة متطلب ترقية</button>
+        </div>
+
+        <div class="toolbar">
+          <select class="search-input" id="promoFromFilter">
+            <option value="ALL">من رتبة: الكل</option>
+          </select>
+          <select class="search-input" id="promoToFilter">
+            <option value="ALL">إلى رتبة: الكل</option>
+          </select>
+          <input type="text" class="search-input" id="promoSearch" placeholder="ابحث في النقاط، الونقات، التقارير، أو الشروط...">
+        </div>
+
+        <div class="promo-grid" id="promotionsGrid"></div>
+      </section>
+
+      <!-- 07 PROTOCOLS -->
+      <section class="section-view" id="tab-protocols">
+        <div class="hero-header">
+          <div>
+            <div class="hero-tag mono">RADIO & TACTICAL CODES // LCPD</div>
+            <h2 class="hero-title">PROTOCOLS</h2>
+            <p class="hero-sub">موجات الراديو، English Codes، Ten Codes، Codes، Zero Codes، وأكواد السرقات</p>
+          </div>
+          <button type="button" class="btn-primary section-crud sec-crud-protocols" data-open-modal="protocol">+ إضافة بند بروتوكول</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" class="search-input" id="protocolSearch" placeholder="ابحث بالكود، المعنى، الموجة، أو المثال...">
+        </div>
+
+        <div class="cat-tabs" id="protocolCatTabs">
+          <button type="button" class="cat-tab active" data-pcat="ALL">الكل</button>
+          <button type="button" class="cat-tab" data-pcat="radio">موجات الراديو</button>
+          <button type="button" class="cat-tab" data-pcat="english">English Codes</button>
+          <button type="button" class="cat-tab" data-pcat="ten">Ten Codes</button>
+          <button type="button" class="cat-tab" data-pcat="codes">Codes</button>
+          <button type="button" class="cat-tab" data-pcat="zero">Zero Codes</button>
+          <button type="button" class="cat-tab" data-pcat="robbery">أكواد السرقات</button>
+        </div>
+
+        <div id="protocolsContent"></div>
+      </section>
+
+      <!-- 08 DEPARTMENT ORDERS -->
+      <section class="section-view" id="tab-orders">
+        <div class="hero-header">
+          <div>
+            <div class="hero-tag mono">SOP & PROTOCOLS // LCPD</div>
+            <h2 class="hero-title">DEPARTMENT ORDERS</h2>
+            <p class="hero-sub">أوامر LCPD، الدليل الميداني، أكواد اللبس، وبروتوكولات اللاسلكي</p>
+          </div>
+          <button type="button" class="btn-primary section-crud sec-crud-orders" data-open-modal="order">+ إضافة أمر / وثيقة</button>
+        </div>
+        <div class="orders-grid" id="ordersGrid"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Universal Modal -->
+  <div class="modal-backdrop" id="adminModal">
+    <div class="modal-box">
+      <h3 id="modalTitle" style="color:var(--gold); margin-bottom:1rem;">توزيع الصلاحيات</h3>
+      <form id="modalForm"></form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAXbWgAxYOcydJCN7fAKzR1QnSIDmFCt10",
+      authDomain: "libretypd-v2.firebaseapp.com",
+      databaseURL: "https://libretypd-v2-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "libretypd-v2",
+      storageBucket: "libretypd-v2.firebasestorage.app",
+      messagingSenderId: "226021695869",
+      appId: "1:226021695869:web:98c272e1a1b9d1e61d2c14",
+      measurementId: "G-BXSRMSP3LN"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const commandRef = ref(db, 'liberty_pd/command_data');
+
+    const PERMISSION_OPTIONS = [
+      { key: "points", label: "رصد وتعديل النقاط" },
+      { key: "personnel", label: "إدارة سجل الأفراد" },
+      { key: "coc", label: "التسلسل القيادي" },
+      { key: "deployment", label: "التوزيع الميداني" },
+      { key: "motorpool", label: "المركبات" },
+      { key: "penal", label: "قانون العقوبات" },
+      { key: "promotions", label: "متطلبات الترقية" },
+      { key: "protocols", label: "البروتوكولات" },
+      { key: "orders", label: "أوامر القسم" }
+    ];
+
+    const DEPARTMENTS = [
+      { code: 'HIGH_COMMAND', name: 'HIGH COMMANDER', ar: 'القيادة العليا' },
+      { code: 'POLICE_ADMIN', name: 'POLICE ADMINISTRATOR', ar: 'الإدارة الشرطية' },
+      { code: 'DETECTIVE', name: 'DETECTIVE', ar: 'المباحث والتحقيقات' },
+      { code: 'TRAINEE', name: 'TRAINEE OFFICER', ar: 'ضابط متدرب' },
+      { code: 'I.A', name: 'INTERNAL AFFAIRS', ar: 'الشؤون الداخلية' },
+      { code: 'P.A', name: 'POLICE ACADEMY', ar: 'أكاديمية الشرطة' },
+      { code: 'W.I', name: 'WINGS', ar: 'الأجنحة التخصصية' },
+      { code: 'S.W.A.T', name: 'SPECIAL WEAPONS & TACTICS', ar: 'القوات الخاصة' },
+      { code: 'PATROL', name: 'GENERAL PATROL', ar: 'الدوريات العامة' }
+    ];
+
+    const WINGS_LIST = [
+      "Interceptor",
+      "Airship Certification",
+      "MotorCycle Certification",
+      "Negotiator Certification",
+      "Dispatch Certification",
+      "Filed Commander",
+      "Watch Commander",
+      "Detective"
+    ];
+
+    const RANKS_LIST = [
+      "CHIEF OF LSPD",
+      "D.CHIEF OF LSPD",
+      "Captain",
+      "First Lieutenant",
+      "Lieutenant",
+      "Staff Sergeant",
+      "First Sergeant",
+      "Sergeant",
+      "Senior Lead Officer",
+      "Senior Officer",
+      "Officer III",
+      "Officer II",
+      "Officer l",
+      "Solo Cadet",
+      "Cadet"
+    ];
+
+    function getRankPriority(rankName) {
+      const clean = (rankName || '').trim().toLowerCase();
+      const idx = RANKS_LIST.findIndex(r => r.toLowerCase() === clean);
+      if (idx !== -1) return idx;
+      return RANKS_LIST.length + 10;
+    }
+
+    const DEFAULT_DATA = {
+      adminPin: "4072",
+      staffUsers: [
+        { name: "محمد", handle: "mohammad", pin: "1122", permissions: ["points"] }
+      ],
+      coc: [
+        { id: 1, tier: "HIGH COMMAND // القيادة العليا", sector: "LCPD", name: "ذا مانتلسست", rank: "CHIEF OF LSPD", callsign: "C-0", unit: "HIGH_COMMAND", img: "" },
+        { id: 2, tier: "HIGH COMMAND // القيادة العليا", sector: "LCPD", name: "نائب القائد", rank: "D.CHIEF OF LSPD", callsign: "C-1", unit: "HIGH_COMMAND", img: "" },
+        { id: 3, tier: "SUPERVISORS // الضباط المشرفون", sector: "LCPD", name: "قائد العمليات", rank: "Captain", callsign: "A-1", unit: "POLICE_ADMIN", img: "" }
+      ],
+      officers: [
+        { id: "C-0", name: "ذا مانتلسست", discord: "Abo33of", rank: "CHIEF OF LSPD", unit: "HIGH_COMMAND", wings: ["Interceptor", "Watch Commander"], role: "Chief of LSPD", points: 10500 },
+        { id: "C-1", name: "عبدالرحمن الغامدي", discord: "abdulrahman", rank: "D.CHIEF OF LSPD", unit: "S.W.A.T", wings: ["Interceptor", "Filed Commander"], role: "Deputy Chief", points: 8200 },
+        { id: "U-4", name: "مهند عبدالله", discord: "muhannad", rank: "Sergeant", unit: "POLICE_ADMIN", wings: ["Dispatch Certification"], role: "Police Administrator", points: 3774 },
+        { id: "D-2", name: "فيصل القحطاني", discord: "faisal_q", rank: "Senior Officer", unit: "DETECTIVE", wings: ["Detective", "Negotiator Certification"], role: "Detective", points: 3266 },
+        { id: "SC-1", name: "سعد عبدالعزيز", discord: "saad_99", rank: "Solo Cadet", unit: "TRAINEE", wings: ["MotorCycle Certification"], role: "Solo Cadet", points: 1450 },
+        { id: "CD-1", name: "خالد المطيري", discord: "khalid_cd", rank: "Cadet", unit: "P.A", wings: [], role: "Cadet", points: 500 }
+      ],
+      vehicles: [
+        { id: "PT-01", name: "Ford Crown Victoria Interceptor", category: "PATROL", speed: 190, seats: 4, minRank: "Cadet", desc: "دورية الدوريات الكلاسيكية المعتمدة للكاديت والدوريات العامة.", img: "" },
+        { id: "PT-05", name: "Dodge Charger Pursuit", category: "INTERCEPTOR", speed: 235, seats: 4, minRank: "Officer l", desc: "مركبة مطاردات سريعة مخصصة للطرق السريعة والاستجابة العاجلة.", img: "" },
+        { id: "HS-01", name: "Chevrolet Corvette ZR1 Interceptor", category: "HIGH SPEED", speed: 280, seats: 2, minRank: "Interceptor", desc: "وحدة التدخل السريع لملاحقة المركبات الرياضية المعدلة.", img: "" },
+        { id: "SWAT-01", name: "Lenco BearCat Armored", category: "S.W.A.T", speed: 155, seats: 8, minRank: "Sergeant", desc: "مدرعة القوات الخاصة للاقتحامات والمداهمات عالية الخطورة.", img: "" }
+      ],
+      penalCode: [
+        { id: "01", cat: "traffic", title: "قطع إشارة", desc: "تجاوز الإشارة الضوئية وهي حمراء", fine: 200, jail: 0 },
+        { id: "14", cat: "general", title: "تدمير ممتلكات عامة", desc: "صدم أي جماد أو ممتلكات عامة في الشارع وتحطيمها", fine: 80, jail: 0 },
+        { id: "38", cat: "criminal", title: "سرقة فليكا / بنك", desc: "السطو المسلح على فرع بنك فليكا", fine: 3500, jail: 45 }
+      ],
+      promotions: [
+        {
+          id: "1",
+          fromRank: "Officer l",
+          toRank: "Officer II",
+          points: "700 نقطة",
+          hours: "28 ساعة",
+          duration: "أسبوعين",
+          reqs: [
+            "الحصول على 700 نقطة",
+            "الحصول على الونقات التالية: Wing Dispatch، Wing Negotiation",
+            "كتابة 25 تقرير MDT",
+            "استلام الدسباتش 15 مرة"
+          ],
+          note: ""
+        }
+      ],
+      protocols: [
+        { cat: "radio", code: "موجة 1", meaning: "الموجه العامة للشرطة", example: "تواصل الدوريات والعمليات العامة" },
+        { cat: "ten", code: "10-4", meaning: "علم أو استلمت", example: "( Badge Number ) To Dispatch Last Report 10-4" }
+      ],
+      orders: [
+        { id: "DOC-01", tag: "HANDBOOK", title: "الدليل الميداني (SOP)", desc: "البروتوكولات الكاملة لـ LCPD، قواعد الاشتباك، والتسلسل القيادي." }
+      ]
+    };
+
+    const PROTOCOL_CAT_LABELS = {
+      radio: "موجات الراديو",
+      english: "English Codes",
+      ten: "Ten Codes",
+      codes: "Codes",
+      zero: "Zero Codes",
+      robbery: "أكواد السرقات"
+    };
+
+    function cloneDefaults() {
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function normalizeStaffList(list) {
+      if (!Array.isArray(list)) return [];
+      return list.map(s => {
+        if (Array.isArray(s.permissions)) return s;
+        return {
+          name: s.name || '',
+          handle: s.handle || '',
+          pin: s.pin || '',
+          permissions: s.scope === 'points_only' ? ['points'] : ['points']
+        };
+      });
+    }
+
+    let appData = cloneDefaults();
+    let activeStaffUser = null;
+    let currentPenalCat = 'ALL';
+    let currentProtocolCat = 'ALL';
+    let cart = {};
+    let currentModalType = '';
+    let editIndex = -1;
+
+    function hasPermission(permKey) {
+      if (document.body.classList.contains('admin-mode')) return true;
+      if (!activeStaffUser || !Array.isArray(activeStaffUser.permissions)) return false;
+      return activeStaffUser.permissions.includes(permKey);
+    }
+
+    function getPermissionLabels(perms) {
+      if (!Array.isArray(perms) || !perms.length) return 'بدون صلاحيات';
+      return perms
+        .map(k => (PERMISSION_OPTIONS.find(p => p.key === k) || {}).label || k)
+        .join('، ');
+    }
+
+    function syncRoleClasses() {
+      const isCommand = document.body.classList.contains('admin-mode');
+      const perms = (!isCommand && activeStaffUser && Array.isArray(activeStaffUser.permissions))
+        ? activeStaffUser.permissions
+        : [];
+
+      document.body.classList.toggle('delegated-mode', Boolean(activeStaffUser) && !isCommand);
+      PERMISSION_OPTIONS.forEach(opt => {
+        document.body.classList.toggle(`can-${opt.key}`, isCommand || perms.includes(opt.key));
+      });
+
+      const staffBtn = document.getElementById('staffLoginBtn');
+      if (activeStaffUser && !isCommand) {
+        staffBtn.classList.add('active-staff');
+        staffBtn.textContent = `${activeStaffUser.name} (صلاحيات)`;
+        document.getElementById('staffBannerText').textContent =
+          `مسجل دخول كـ (${activeStaffUser.name}) — الصلاحيات الممنوحة: ${getPermissionLabels(perms)}.`;
+      } else {
+        staffBtn.classList.remove('active-staff');
+        staffBtn.textContent = 'توزيع الصلاحيات';
+      }
+    }
+
+    function openTabByName(tabName) {
+      document.querySelectorAll('#mainNav .nav-btn[data-tab]').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.section-view').forEach(s => {
+        s.classList.toggle('active', s.id === 'tab-' + tabName);
+      });
+    }
+
+    function populateDepartmentFilter() {
+      const sel = document.getElementById('unitFilter');
+      if (!sel) return;
+      const currentVal = sel.value || 'ALL';
+      sel.innerHTML = `<option value="ALL">جميع الأقسام</option>` + DEPARTMENTS.map(d =>
+        `<option value="${d.code}">${d.name} — ${d.ar}</option>`
+      ).join('');
+      sel.value = currentVal;
+    }
+
+    function populatePromotionFilters() {
+      const fromSel = document.getElementById('promoFromFilter');
+      const toSel = document.getElementById('promoToFilter');
+      if (!fromSel || !toSel) return;
+
+      const curFrom = fromSel.value || 'ALL';
+      const curTo = toSel.value || 'ALL';
+
+      const fromRanks = [...new Set(appData.promotions.map(p => p.fromRank).filter(Boolean))]
+        .sort((a, b) => getRankPriority(a) - getRankPriority(b));
+      const toRanks = [...new Set(appData.promotions.map(p => p.toRank).filter(Boolean))]
+        .sort((a, b) => getRankPriority(a) - getRankPriority(b));
+
+      fromSel.innerHTML = `<option value="ALL">من رتبة: الكل</option>` +
+        fromRanks.map(r => `<option value="${r}">${r}</option>`).join('');
+      toSel.innerHTML = `<option value="ALL">إلى رتبة: الكل</option>` +
+        toRanks.map(r => `<option value="${r}">${r}</option>`).join('');
+
+      fromSel.value = [...fromSel.options].some(o => o.value === curFrom) ? curFrom : 'ALL';
+      toSel.value = [...toSel.options].some(o => o.value === curTo) ? curTo : 'ALL';
+    }
+
+    populateDepartmentFilter();
+    populatePromotionFilters();
+    renderAll();
+
+    onValue(commandRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const remote = snapshot.val();
+        appData = {
+          adminPin: remote.adminPin || DEFAULT_DATA.adminPin,
+          staffUsers: normalizeStaffList(remote.staffUsers),
+          coc: Array.isArray(remote.coc) ? remote.coc : cloneDefaults().coc,
+          officers: Array.isArray(remote.officers) ? remote.officers : cloneDefaults().officers,
+          vehicles: Array.isArray(remote.vehicles) ? remote.vehicles : cloneDefaults().vehicles,
+          penalCode: Array.isArray(remote.penalCode) ? remote.penalCode : cloneDefaults().penalCode,
+          promotions: Array.isArray(remote.promotions) ? remote.promotions : cloneDefaults().promotions,
+          protocols: Array.isArray(remote.protocols) ? remote.protocols : cloneDefaults().protocols,
+          orders: Array.isArray(remote.orders) ? remote.orders : cloneDefaults().orders
+        };
+        if (activeStaffUser) {
+          const updated = appData.staffUsers.find(
+            s => String(s.handle).toLowerCase() === String(activeStaffUser.handle).toLowerCase()
+          );
+          activeStaffUser = updated || null;
+        }
+      } else {
+        set(commandRef, DEFAULT_DATA).catch(err => console.error(err));
+      }
+      populatePromotionFilters();
+      renderAll();
+    });
+
+    function saveData() {
+      populatePromotionFilters();
+      renderAll();
+      set(commandRef, appData).catch(err => console.error('Firebase save error:', err));
+    }
+
+    // ================= NAVIGATION & CLOCK =================
+    document.querySelectorAll('#mainNav .nav-btn[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => openTabByName(btn.dataset.tab));
+    });
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = now.toTimeString().slice(0, 5);
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // ================= ADMIN & DELEGATED ACCESS =================
+    function toggleAdminMode() {
+      if (document.body.classList.contains('admin-mode')) {
+        document.body.classList.remove('admin-mode');
+        const btn = document.getElementById('adminToggleBtn');
+        btn.classList.remove('unlocked');
+        btn.textContent = '🔒 وضع القيادة';
+        syncRoleClasses();
+        return;
+      }
+      const pin = prompt('أدخل رمز PIN الخاص بالقيادة:');
+      if (pin === String(appData.adminPin)) {
+        document.body.classList.add('admin-mode');
+        const btn = document.getElementById('adminToggleBtn');
+        btn.classList.add('unlocked');
+        btn.textContent = '🔓 إغلاق وضع القيادة';
+        syncRoleClasses();
+      } else if (pin !== null) {
+        alert('رمز PIN غير صحيح!');
+      }
+    }
+
+    function openStaffLoginModal() {
+      if (document.body.classList.contains('admin-mode')) {
+        openStaffManagerModal();
+        return;
+      }
+      if (activeStaffUser) {
+        if (confirm(`أنت داخل حالياً بحساب (${activeStaffUser.name}). هل تريد تسجيل الخروج؟`)) {
+          activeStaffUser = null;
+          syncRoleClasses();
+        }
+        return;
+      }
+
+      currentModalType = 'staffLogin';
+      document.getElementById('modalTitle').textContent = 'توزيع الصلاحيات — تسجيل الدخول';
+      document.getElementById('modalForm').innerHTML = `
+        <div class="form-group">
+          <label>الإيميل أو اليوزر المعتمد</label>
+          <input name="identifier" required placeholder="مثال: mohammad أو mohammad@lcpd.local">
+        </div>
+        <div class="form-group">
+          <label>الرمز الخاص (PIN)</label>
+          <input type="password" name="pin" required placeholder="أدخل رمزك الخاص">
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-primary" type="submit">دخول</button>
+          <button class="btn-danger close-modal-btn" type="button">إلغاء</button>
+        </div>
+      `;
+      document.getElementById('adminModal').classList.add('open');
+    }
+
+    function openStaffManagerModal() {
+      currentModalType = 'staffManager';
+      const list = appData.staffUsers || [];
+      document.getElementById('modalTitle').textContent = 'توزيع الصلاحيات والأقسام';
+      document.getElementById('modalForm').innerHTML = `
+        <div style="margin-bottom:1rem;">
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.4rem;">المستخدمون والصلاحيات الموزعة:</div>
+          ${list.length ? list.map((s, i) => `
+            <div class="staff-item-row">
+              <div>
+                <strong>${s.name}</strong> <span class="mono" style="color:var(--cyan);">(${s.handle})</span>
+                <div style="font-size:0.74rem; color:var(--text-muted);">الرمز: <span class="mono">${s.pin}</span></div>
+                <div style="font-size:0.76rem; color:var(--gold); margin-top:2px;">الصلاحيات: ${getPermissionLabels(s.permissions)}</div>
+              </div>
+              <button type="button" class="btn-danger remove-staff-btn" data-sidx="${i}">حذف</button>
+            </div>
+          `).join('') : `<div style="font-size:0.82rem; color:var(--text-muted);">لا يوجد مستخدمون مضافون بعد.</div>`}
+        </div>
+        <hr style="border-color:var(--border-color); margin:0.9rem 0;">
+        <div style="font-weight:800; color:var(--gold); font-size:0.9rem; margin-bottom:0.6rem;">+ إضافة مستخدم وتحديد صلاحياته</div>
+        <div class="form-group">
+          <label>الاسم</label>
+          <input name="name" required placeholder="مثال: محمد">
+        </div>
+        <div class="form-group">
+          <label>الإيميل أو اليوزر</label>
+          <input name="handle" required placeholder="مثال: mohammad@domain.com أو mohammad">
+        </div>
+        <div class="form-group">
+          <label>الرمز الخاص به (PIN)</label>
+          <input name="pin" required placeholder="مثال: 1122">
+        </div>
+        <div class="form-group">
+          <label>اختر الصلاحيات والأقسام المسموحة له</label>
+          <div class="wings-checklist">
+            ${PERMISSION_OPTIONS.map(opt => `
+              <label class="wing-check-item">
+                <input type="checkbox" name="permissions" value="${opt.key}">
+                <span>${opt.label}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-primary" type="submit">حفظ وتوزيع</button>
+          <button class="btn-danger close-modal-btn" type="button">إغلاق</button>
+        </div>
+      `;
+      document.getElementById('adminModal').classList.add('open');
+    }
+
+    function adjustOfficerPoints(idx, delta) {
+      if (!hasPermission('points')) return;
+      const current = Number(appData.officers[idx].points || 0);
+      appData.officers[idx].points = Math.max(0, current + delta);
+      saveData();
+    }
+
+    function setOfficerPointsDirect(idx) {
+      if (!hasPermission('points')) return;
+      const current = Number(appData.officers[idx].points || 0);
+      const val = prompt(`تحديد نقاط (${appData.officers[idx].name}) مباشرة:`, String(current));
+      if (val !== null && val.trim() !== '' && !Number.isNaN(Number(val))) {
+        appData.officers[idx].points = Math.max(0, Number(val));
+        saveData();
+      }
+    }
+
+    function exportConfig() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'lcpd-data.json';
+      a.click();
+    }
+
+    function resetDefaultData() {
+      if (confirm('هل أنت متأكد من استعادة البيانات الافتراضية في قاعدة البيانات؟')) {
+        appData = cloneDefaults();
+        saveData();
+      }
+    }
+
+    // ================= RENDERERS =================
+    function renderAll() {
+      renderCoC();
+      renderOfficers();
+      renderDeployment();
+      renderVehicles();
+      renderPenalCode();
+      renderPromotions();
+      renderProtocols();
+      renderOrders();
+      syncRoleClasses();
+    }
+
+    function getDeptLabel(code) {
+      const found = DEPARTMENTS.find(d => d.code === code);
+      return found ? `${found.name} (${found.ar})` : (code || '-');
+    }
+
+    function renderCoC() {
+      const tiers = [...new Set(appData.coc.map(c => c.tier || 'COMMAND // القيادة'))];
+      document.getElementById('cocContainer').innerHTML = tiers.map(tier => {
+        const members = appData.coc.filter(c => (c.tier || 'COMMAND // القيادة') === tier);
+        return `
+          <div class="coc-tier">
+            <div class="tier-title mono">◆ ${tier}</div>
+            <div class="coc-grid">
+              ${members.map(m => {
+                const idx = appData.coc.indexOf(m);
+                const sectorBadge = m.sector || 'LCPD';
+                return `
+                  <div class="coc-portrait-card">
+                    ${m.img ? `<img src="${m.img}" alt="${m.name}">` : `<div class="coc-placeholder-icon">🛡️</div>`}
+                    <div class="coc-top-badges">
+                      <span class="coc-sector-tag mono">${sectorBadge}</span>
+                      <span class="coc-callsign-badge mono">${m.callsign}</span>
+                    </div>
+                    <div class="coc-overlay">
+                      <div class="coc-name">${m.name}</div>
+                      <div class="coc-rank mono">${m.rank}</div>
+                      <div class="coc-sub-unit">${getDeptLabel(m.unit)}</div>
+                      <div class="section-crud sec-crud-coc" style="margin-top:0.65rem;">
+                        <button type="button" class="btn-primary edit-btn" data-type="coc" data-idx="${idx}" style="padding:0.25rem 0.6rem; font-size:0.75rem;">✎ تعديل</button>
+                        <button type="button" class="btn-danger del-btn" data-key="coc" data-idx="${idx}" data-perm="coc">حذف</button>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderOfficers() {
+      const q = document.getElementById('officerSearch').value.toLowerCase();
+      const unit = document.getElementById('unitFilter').value;
+      const filtered = appData.officers.filter(o => {
+        const wingsStr = Array.isArray(o.wings) ? o.wings.join(' ') : (o.wings || '');
+        const matchText = (o.name + o.id + o.discord + o.rank + wingsStr).toLowerCase().includes(q);
+        const matchUnit = unit === 'ALL' || o.unit === unit;
+        return matchText && matchUnit;
+      });
+
+      const container = document.getElementById('officersGroupedContainer');
+      if (!filtered.length) {
+        container.innerHTML = `<div style="background:var(--bg-panel); border:1px solid var(--border-color); padding:1.5rem; border-radius:8px; text-align:center; color:var(--text-muted);">لا يوجد أفراد مطابقون للبحث أو الفلتر.</div>`;
+        return;
+      }
+
+      const rankMap = new Map();
+      filtered.forEach(o => {
+        const r = (o.rank || 'Cadet').trim();
+        if (!rankMap.has(r)) rankMap.set(r, []);
+        rankMap.get(r).push(o);
+      });
+
+      const sortedRanks = [...rankMap.keys()].sort((a, b) => {
+        const pa = getRankPriority(a);
+        const pb = getRankPriority(b);
+        if (pa !== pb) return pa - pb;
+        return a.localeCompare(b);
+      });
+
+      container.innerHTML = sortedRanks.map(rankName => {
+        const groupMembers = rankMap.get(rankName);
+        const rowsHtml = groupMembers.map(o => {
+          const idx = appData.officers.indexOf(o);
+          const wingsArr = Array.isArray(o.wings) ? o.wings : (o.wings ? String(o.wings).split(',').map(s => s.trim()).filter(Boolean) : []);
+          const wingsHtml = wingsArr.length
+            ? `<div class="wings-wrap">${wingsArr.map(w => `<span class="wing-tag">${w}</span>`).join('')}</div>`
+            : `<span style="color:var(--text-muted); font-size:0.78rem;">لا يوجد</span>`;
+
+          return `
+            <tr>
+              <td class="mono" style="color:var(--gold); font-weight:700;">${o.id}</td>
+              <td style="font-weight:700;">${o.name}</td>
+              <td class="mono" style="color:var(--text-muted);">${o.discord}</td>
+              <td><span class="unit-badge mono">${getDeptLabel(o.unit)}</span></td>
+              <td>${wingsHtml}</td>
+              <td style="color:var(--text-muted);">${o.role}</td>
+              <td>
+                <div class="points-cell">
+                  <span class="mono" style="color:var(--cyan); font-weight:700;">${Number(o.points).toLocaleString()}</span>
+                  <span class="pts-controls">
+                    <button type="button" class="qty-btn pts-adj-btn" data-idx="${idx}" data-delta="-50" title="-50">-50</button>
+                    <button type="button" class="qty-btn pts-adj-btn" data-idx="${idx}" data-delta="50" title="+50">+50</button>
+                    <button type="button" class="qty-btn pts-set-btn" data-idx="${idx}" title="تعديل النقاط">✎</button>
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div class="section-crud sec-crud-personnel">
+                  <button type="button" class="qty-btn edit-btn" data-type="officer" data-idx="${idx}">✎</button>
+                  <button type="button" class="btn-danger del-btn" data-key="officers" data-idx="${idx}" data-perm="personnel">✕</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="rank-group">
+            <div class="rank-group-header">
+              <span class="rank-group-title">🎖️ ${rankName}</span>
+              <span class="rank-group-count mono">${groupMembers.length} أفراد</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الكود (ID)</th>
+                    <th>الاسم</th>
+                    <th>الديسكورد</th>
+                    <th>القسم / الوحدة</th>
+                    <th>الونقات (Certifications)</th>
+                    <th>المنصب</th>
+                    <th>النقاط</th>
+                    <th class="section-crud sec-crud-personnel">تحكم</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDeployment() {
+      const html = DEPARTMENTS.map(u => {
+        const count = appData.officers.filter(o => o.unit === u.code).length;
+        const totalSegs = Math.max(16, count * 2);
+        const bars = Array.from({ length: totalSegs }, (_, i) => `<div class="seg ${i < count * 2 ? 'on' : ''}"></div>`).join('');
+        return `
+          <div class="unit-row">
+            <div class="unit-left">
+              <div class="unit-count mono">${count}</div>
+              <div style="flex:1;">
+                <span class="unit-badge mono">${u.code}</span>
+                <div style="font-weight:800;">${u.name} — <span style="color:var(--text-muted); font-weight:600;">${u.ar}</span></div>
+                <div class="seg-bar">${bars}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('deploymentList').innerHTML = html;
+    }
+
+    function renderVehicles() {
+      document.getElementById('vehiclesGrid').innerHTML = appData.vehicles.map((v, idx) => `
+        <div class="veh-card">
+          <div class="veh-img">
+            <span class="veh-code mono">${v.id}</span>
+            ${v.img ? `<img src="${v.img}" alt="${v.name}">` : `<span style="font-size:3rem;">🚓</span>`}
+          </div>
+          <div class="veh-body">
+            <div style="font-size:0.7rem; color:var(--gold);" class="mono">${v.category}</div>
+            <h3 style="font-size:1.1rem; margin:2px 0 6px;">${v.name}</h3>
+            <p style="font-size:0.82rem; color:var(--text-muted);">${v.desc}</p>
+            <div class="veh-specs">
+              <div><div class="spec-val mono">${v.speed}</div><div class="spec-lbl">KM/H السرعة</div></div>
+              <div><div class="spec-val mono">${v.seats}</div><div class="spec-lbl">المقاعد</div></div>
+              <div><div class="spec-val" style="font-size:0.8rem; color:var(--gold);">${v.minRank}</div><div class="spec-lbl">أقل رتبة</div></div>
+            </div>
+            <div class="section-crud sec-crud-motorpool" style="margin-top:0.85rem; width:100%;">
+              <button type="button" class="btn-primary edit-btn" data-type="vehicle" data-idx="${idx}" style="flex:1; padding:0.35rem;">تعديل المركبة</button>
+              <button type="button" class="btn-danger del-btn" data-key="vehicles" data-idx="${idx}" data-perm="motorpool">حذف</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setPenalCat(cat, el) {
+      currentPenalCat = cat;
+      document.querySelectorAll('#penalCatTabs .cat-tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      renderPenalCode();
+    }
+
+    function renderPenalCode() {
+      const q = document.getElementById('penalSearch').value.toLowerCase();
+      const list = appData.penalCode.filter(p => {
+        const matchCat = currentPenalCat === 'ALL' || p.cat === currentPenalCat;
+        const matchQ = (p.title + p.id + p.desc).toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById('penalList').innerHTML = list.map(p => {
+        const idx = appData.penalCode.indexOf(p);
+        const count = cart[p.id] || 0;
+        return `
+          <div class="pc-item" style="${count > 0 ? 'border-color:var(--gold);' : ''}">
+            <div>
+              <div style="font-weight:800; font-size:1rem;">
+                <span class="pc-num mono">${p.id}</span> ${p.title}
+              </div>
+              <div class="pc-meta">${p.desc}</div>
+              <div class="pc-tags mono">
+                <span style="color:var(--green);">FINE: $${p.fine}</span>
+                <span style="color:var(--red);">JAIL: ${p.jail > 0 ? p.jail + ' شهر' : '-'}</span>
+              </div>
+            </div>
+            <div class="qty-box">
+              <button type="button" class="qty-btn cart-btn" data-id="${p.id}" data-delta="-1">-</button>
+              <span class="mono" style="min-width:20px; text-align:center; font-weight:800;">${count}</span>
+              <button type="button" class="qty-btn cart-btn" data-id="${p.id}" data-delta="1">+</button>
+              <div class="section-crud sec-crud-penal">
+                <button type="button" class="qty-btn edit-btn" data-type="penal" data-idx="${idx}">✎</button>
+                <button type="button" class="btn-danger del-btn" data-key="penalCode" data-idx="${idx}" data-perm="penal">✕</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      renderCalculator();
+    }
+
+    function updateCart(id, delta) {
+      cart[id] = Math.max(0, (cart[id] || 0) + delta);
+      if (cart[id] === 0) delete cart[id];
+      renderPenalCode();
+    }
+
+    function clearCalculator() {
+      cart = {};
+      renderPenalCode();
+    }
+
+    function renderCalculator() {
+      let fine = 0, jail = 0;
+      const lines = [];
+      for (const [id, qty] of Object.entries(cart)) {
+        const item = appData.penalCode.find(p => p.id === id);
+        if (!item) continue;
+        fine += item.fine * qty;
+        jail += item.jail * qty;
+        lines.push(`• ${item.title} (×${qty}) — $${item.fine * qty} | ${item.jail * qty} شهر`);
+      }
+      document.getElementById('selectedViolations').innerHTML = lines.length ? lines.join('<br>') : 'لم يتم تحديد أي مخالفة بعد.';
+      document.getElementById('totalFine').textContent = '$' + fine.toLocaleString();
+      document.getElementById('totalJail').textContent = jail + ' شهر';
+    }
+
+    function copyVerdict() {
+      const fine = document.getElementById('totalFine').textContent;
+      const jail = document.getElementById('totalJail').textContent;
+      const details = document.getElementById('selectedViolations').innerText;
+      const text = `⚖️ محضر مخالفات — LCPD\n${details}\n------------------\nإجمالي الغرامة: ${fine}\nإجمالي السجن: ${jail}`;
+      navigator.clipboard.writeText(text);
+      alert('تم نسخ المحضر جاهز للصق في الديسكورد أو اللعبة!');
+    }
+
+    function renderPromotions() {
+      const fromVal = document.getElementById('promoFromFilter').value;
+      const toVal = document.getElementById('promoToFilter').value;
+      const q = document.getElementById('promoSearch').value.trim().toLowerCase();
+
+      const filtered = appData.promotions
+        .map((p, idx) => ({ p, idx }))
+        .filter(({ p }) => {
+          const matchFrom = fromVal === 'ALL' || p.fromRank === fromVal;
+          const matchTo = toVal === 'ALL' || p.toRank === toVal;
+          const reqsText = Array.isArray(p.reqs) ? p.reqs.join(' ') : String(p.reqs || '');
+          const matchQ = !q || (p.fromRank + ' ' + p.toRank + ' ' + p.points + ' ' + p.hours + ' ' + p.duration + ' ' + reqsText + ' ' + (p.note || '')).toLowerCase().includes(q);
+          return matchFrom && matchTo && matchQ;
+        })
+        .sort((a, b) => getRankPriority(a.p.fromRank) - getRankPriority(b.p.fromRank));
+
+      const grid = document.getElementById('promotionsGrid');
+      if (!filtered.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; background:var(--bg-panel); border:1px solid var(--border-color); padding:1.5rem; border-radius:8px; text-align:center; color:var(--text-muted);">لا توجد متطلبات ترقية مطابقة للاختيار الحالي.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(({ p, idx }) => {
+        const reqList = Array.isArray(p.reqs)
+          ? p.reqs
+          : String(p.reqs || '').split('\n').map(s => s.trim()).filter(Boolean);
+
+        return `
+          <div class="promo-card">
+            <div class="promo-top">
+              <div class="promo-path">
+                <span class="promo-rank-pill mono">${p.fromRank}</span>
+                <span class="promo-arrow">←</span>
+                <span class="promo-rank-pill mono">${p.toRank}</span>
+              </div>
+              <div class="section-crud sec-crud-promotions">
+                <button type="button" class="qty-btn edit-btn" data-type="promotion" data-idx="${idx}">✎</button>
+                <button type="button" class="btn-danger del-btn" data-key="promotions" data-idx="${idx}" data-perm="promotions">✕</button>
+              </div>
+            </div>
+
+            <div class="promo-stat-pills">
+              <div>
+                <div class="promo-stat-val">${p.points || '-'}</div>
+                <div class="promo-stat-lbl">النقاط المطلوبة</div>
+              </div>
+              <div>
+                <div class="promo-stat-val">${p.hours || '-'}</div>
+                <div class="promo-stat-lbl">الساعات / الدورة</div>
+              </div>
+              <div>
+                <div class="promo-stat-val">${p.duration || '-'}</div>
+                <div class="promo-stat-lbl">مدة الترقية</div>
+              </div>
+            </div>
+
+            <ul class="promo-reqs">
+              ${reqList.map(item => `<li>${item}</li>`).join('')}
+            </ul>
+
+            ${p.note ? `<div class="promo-note">${p.note}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setProtocolCat(cat, el) {
+      currentProtocolCat = cat;
+      document.querySelectorAll('#protocolCatTabs .cat-tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      renderProtocols();
+    }
+
+    function renderProtocols() {
+      const q = document.getElementById('protocolSearch').value.trim().toLowerCase();
+      const items = appData.protocols
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ item }) => {
+          const matchCat = currentProtocolCat === 'ALL' || item.cat === currentProtocolCat;
+          const matchQ = !q || (item.code + ' ' + item.meaning + ' ' + (item.example || '')).toLowerCase().includes(q);
+          return matchCat && matchQ;
+        });
+
+      const container = document.getElementById('protocolsContent');
+      if (!items.length) {
+        container.innerHTML = `<div style="background:var(--bg-panel); border:1px solid var(--border-color); padding:1.5rem; border-radius:8px; text-align:center; color:var(--text-muted);">لا توجد بروتوكولات مطابقة للبحث.</div>`;
+        return;
+      }
+
+      const catsToShow = currentProtocolCat === 'ALL'
+        ? Object.keys(PROTOCOL_CAT_LABELS)
+        : [currentProtocolCat];
+
+      const html = catsToShow.map(catKey => {
+        const group = items.filter(({ item }) => item.cat === catKey);
+        if (!group.length) return '';
+
+        const rows = group.map(({ item, idx }) => `
+          <tr>
+            <td class="mono" style="color:var(--gold); font-weight:800; white-space:nowrap;">${item.code}</td>
+            <td style="font-weight:700;">${item.meaning}</td>
+            <td class="mono" style="color:var(--cyan); font-size:0.82rem;">${item.example || '-'}</td>
+            <td>
+              <div class="section-crud sec-crud-protocols">
+                <button type="button" class="qty-btn edit-btn" data-type="protocol" data-idx="${idx}">✎</button>
+                <button type="button" class="btn-danger del-btn" data-key="protocols" data-idx="${idx}" data-perm="protocols">✕</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+
+        return `
+          <div class="rank-group">
+            <div class="rank-group-header">
+              <span class="rank-group-title">📡 ${PROTOCOL_CAT_LABELS[catKey] || catKey}</span>
+              <span class="rank-group-count mono">${group.length} بنود</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>الكود / الموجة</th>
+                    <th>المعنى / الاستخدام</th>
+                    <th>المثال / الصيغة</th>
+                    <th class="section-crud sec-crud-protocols">تحكم</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = html || `<div style="background:var(--bg-panel); border:1px solid var(--border-color); padding:1.5rem; border-radius:8px; text-align:center; color:var(--text-muted);">لا توجد بنود مطابقة.</div>`;
+    }
+
+    function renderOrders() {
+      document.getElementById('ordersGrid').innerHTML = appData.orders.map((o, idx) => `
+        <div class="order-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="mono" style="font-size:0.72rem; color:var(--gold);">${o.id} // ${o.tag}</span>
+            <div class="section-crud sec-crud-orders">
+              <button type="button" class="btn-danger del-btn" data-key="orders" data-idx="${idx}" data-perm="orders">حذف</button>
+            </div>
+          </div>
+          <h3 style="margin:0.4rem 0; font-size:1.1rem;">${o.title}</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted);">${o.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    // ================= MODAL CRUD =================
+    function deleteItem(key, idx, permKey) {
+      if (permKey && !hasPermission(permKey)) return;
+      if (confirm('تأكيد الحذف؟')) {
+        appData[key].splice(idx, 1);
+        saveData();
+      }
+    }
+
+    function buildRankSelectHtml(fieldName, currentVal, idPrefix) {
+      const hasCustom = currentVal && !RANKS_LIST.some(r => r.toLowerCase() === String(currentVal).trim().toLowerCase());
+      return `
+        <select name="${fieldName}Select" id="${idPrefix}Select">
+          ${RANKS_LIST.map(r => `<option value="${r}" ${String(currentVal).trim().toLowerCase()===r.toLowerCase()?'selected':''}>${r}</option>`).join('')}
+          <option value="__CUSTOM__" ${hasCustom?'selected':''}>رتبة مخصصة...</option>
+        </select>
+        <input name="${fieldName}Custom" id="${idPrefix}Custom" value="${hasCustom ? currentVal : ''}" placeholder="اكتب الرتبة المخصصة" style="margin-top:6px; display:${hasCustom?'block':'none'};">
+      `;
+    }
+
+    function openModal(type, idx = -1) {
+      if (!hasPermission(type)) return;
+      currentModalType = type;
+      editIndex = idx;
+      const form = document.getElementById('modalForm');
+      const title = document.getElementById('modalTitle');
+
+      if (type === 'officer') {
+        const o = idx >= 0 ? appData.officers[idx] : { id: '', name: '', discord: '', rank: 'Cadet', unit: 'PATROL', wings: [], role: 'Patrol Unit', points: 0 };
+        const selectedWings = Array.isArray(o.wings) ? o.wings : [];
+        title.textContent = idx >= 0 ? 'تعديل بيانات العسكري' : 'إضافة عسكري جديد';
+        form.innerHTML = `
+          <div class="form-group"><label>الكود (ID)</label><input name="id" value="${o.id}" required placeholder="مثال: P-15"></div>
+          <div class="form-group"><label>الاسم</label><input name="name" value="${o.name}" required></div>
+          <div class="form-group"><label>يوزر الديسكورد</label><input name="discord" value="${o.discord}"></div>
+          <div class="form-group"><label>الرتبة</label>${buildRankSelectHtml('rank', o.rank, 'rank')}</div>
+          <div class="form-group"><label>القسم / الوحدة</label>
+            <select name="unit">
+              ${DEPARTMENTS.map(d => `<option value="${d.code}" ${o.unit===d.code?'selected':''}>${d.name} — ${d.ar}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group"><label>الونقات الحاصل عليها</label>
+            <div class="wings-checklist">
+              ${WINGS_LIST.map(w => `
+                <label class="wing-check-item">
+                  <input type="checkbox" name="wings" value="${w}" ${selectedWings.includes(w) ? 'checked' : ''}>
+                  <span>${w}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+          <div class="form-group"><label>المنصب</label><input name="role" value="${o.role}"></div>
+          <div class="form-group"><label>النقاط</label><input type="number" name="points" value="${o.points}"></div>
+          <div style="display:flex; gap:8px;"><button class="btn-primary" type="submit">حفظ</button><button class="btn-danger close-modal-btn" type="button">إلغاء</button></div>
+        `;
+
+        const rankSel = form.querySelector('#rankSelect');
+        const rankCust = form.querySelector('#rankCustom');
+        rankSel.addEventListener('change', () => {
+          rankCust.style.display = rankSel.value === '__CUSTOM__' ? 'block' : 'none';
+          if (rankSel.value === '__CUSTOM__') rankCust.focus();
+        });
+      } else if (type === 'promotion') {
+        const p = idx >= 0 ? appData.promotions[idx] : {
+          id: String(appData.promotions.length + 1),
+          fromRank: 'Officer l', toRank: 'Officer II', points: '700 نقطة', hours: '28 ساعة', duration: 'أسبوعين', reqs: [], note: ''
+        };
+        const reqText = Array.isArray(p.reqs) ? p.reqs.join('\n') : (p.reqs || '');
+        title.textContent = idx >= 0 ? 'تعديل متطلب ترقية' : 'إضافة متطلب ترقية جديد';
+        form.innerHTML = `
+          <div class="form-row-2">
+            <div class="form-group"><label>من رتبة</label>${buildRankSelectHtml('fromRank', p.fromRank, 'fromRank')}</div>
+            <div class="form-group"><label>إلى رتبة</label>${buildRankSelectHtml('toRank', p.toRank, 'toRank')}</div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group"><label>النقاط المطلوبة</label><input name="points" value="${p.points || ''}"></div>
+            <div class="form-group"><label>الساعات / الدورة</label><input name="hours" value="${p.hours || ''}"></div>
+          </div>
+          <div class="form-group"><label>مدة الترقية</label><input name="duration" value="${p.duration || ''}"></div>
+          <div class="form-group"><label>قائمة المتطلبات (كل متطلب في سطر)</label><textarea name="reqsText" rows="5" required>${reqText}</textarea></div>
+          <div class="form-group"><label>ملاحظات إضافية</label><textarea name="note" rows="2">${p.note || ''}</textarea></div>
+          <div style="display:flex; gap:8px;"><button class="btn-primary" type="submit">حفظ</button><button class="btn-danger close-modal-btn" type="button">إلغاء</button></div>
+        `;
+      } else if (type === 'protocol') {
+        const pr = idx >= 0 ? appData.protocols[idx] : { cat: 'ten', code: '', meaning: '', example: '' };
+        title.textContent = idx >= 0 ? 'تعديل بند بروتوكول' : 'إضافة بند بروتوكول جديد';
+        form.innerHTML = `
+          <div class="form-group"><label>التصنيف</label>
+            <select name="cat">
+              ${Object.entries(PROTOCOL_CAT_LABELS).map(([k, v]) => `<option value="${k}" ${pr.cat===k?'selected':''}>${v}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group"><label>الكود أو الموجة</label><input name="code" value="${pr.code}" required></div>
+          <div class="form-group"><label>المعنى</label><input name="meaning" value="${pr.meaning}" required></div>
+          <div class="form-group"><label>المثال</label><input name="example" value="${pr.example || ''}"></div>
+          <div style="display:flex; gap:8px;"><button class="btn-primary" type="submit">حفظ</button><button class="btn-danger close-modal-btn" type="button">إلغاء</button></div>
+        `;
+      } else if (type === 'coc') {
+        const c = idx >= 0 ? appData.coc[idx] : { tier: 'HIGH COMMAND // القيادة العليا', sector: 'LCPD', name: '', rank: 'CHIEF OF LSPD', callsign: '', unit: 'HIGH_COMMAND', img: '' };
+        title.textContent = idx >= 0 ? 'تعديل قيادي' : 'إضافة قيادي للتسلسل';
+        form.innerHTML = `
+          <div class="form-group"><label>القسم القيادي</label><input name="tier" value="${c.tier}" required></div>
+          <div class="form-group"><label>الشارة العلوية</label><input name="sector" value="${c.sector || 'LCPD'}"></div>
+          <div class="form-group"><label>الاسم</label><input name="name" value="${c.name}" required></div>
+          <div class="form-group"><label>الرتبة</label><input name="rank" value="${c.rank}" required></div>
+          <div class="form-group"><label>الكود (Callsign)</label><input name="callsign" value="${c.callsign}" required></div>
+          <div class="form-group"><label>القسم</label>
+            <select name="unit">
+              ${DEPARTMENTS.map(d => `<option value="${d.code}" ${c.unit===d.code?'selected':''}>${d.name} — ${d.ar}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group"><label>رابط صورة القيادي (URL)</label><input name="img" value="${c.img || ''}"></div>
+          <div style="display:flex; gap:8px;"><button class="btn-primary" type="submit">حفظ</button><button class="btn-danger close-modal-btn" type="button">إلغاء</button></div>
+        `;
+      } else if (type === 'vehicle') {
+        const v = idx >= 0 ? appData.vehicles[idx] : { id: '', name: '', category: 'PATROL', speed: 200, seats: 4, minRank: 'Cadet', desc: '', img: '' };
+        title.textContent = idx >= 0 ? 'تعديل المركبة' : 'إضافة مركبة جديدة';
+        form.innerHTML = `
+          <div class="form-group"><label>كود المركبة</label><input name="id" value="${v.id}" required></div>
+          <div class="form-group"><label>اسم السيارة</label><input name="name" value="${v.name}" required></div>
+          <div class="form-group"><label>الفئة</label><input name="category" value="${v.category}"></div>
+          <div class="form-group"><label>السرعة القصوى (KM/H)</label><input type="number" name="speed" value="${v.speed}" required></div>
+          <div class="form-group"><label>عدد المقاعد</label><input type="number" name="seats" value="${v.seats}"></div>
+          <div class="form-group"><label>أقل رتبة مسموحة</label><input name="minRank" value="${v.minRank}"></div>
+          <div class="form-group"><label>رابط صورة السيارة</label><input name="img" value="${v.img}"></div>
+          <div class="form-group"><label>الوصف</label><input name="desc" value="${v.desc}"></div>
+          <div style="display:flex; gap:8px;"><button class="btn-primary" type="submit">حفظ</button><button class="btn-danger close-modal-btn" type="button">إلغاء</button></div>
+        `;
+      } else if (type === 'penal') {
+        const p = idx >= 0 ? appData.penalCode[idx] : { id: String(appData.penalCode.length + 1).padStart(2,'0'), cat: 'traffic', title: '', desc: '', fine: 500, jail: 0 };
+        title.textContent = idx >= 0 ? 'تعديل المخالفة' : 'إضافة مخالفة جديدة';
+        form.innerHTML = `
+          <div class="form-group"><label>رقم البند</label><input name="id" value="${p.id}" required></div>
+          <div class="form-group"><label>القسم</label>
+            <select name="cat">
+              <option value="traffic" ${p.cat==='traffic'?'selected':''}>المخالفات المرورية</option>
+              <option value="general" ${p.cat==='general'?'selected':''}>المخالفات العامة</option>
+              <option value="criminal" ${p.cat==='criminal'?'selected':''}>المخالفات الجنائية</option>
+            </select>
+          </div>
+          <div class="form-group"><label>اسم المخالفة</label><input name="title" value="${p.title}" required></div>
+          <div class="form-group"><label>الوصف</label><input name="desc" value="${p.desc}"></div>
+          <div class="form-group"><label>الغرامة ($)</label><input type="number" name="fine" value="${p.fine}" required></div>
+          <div class="form-group"><label>مدة السجن (بالأشهر)</label><input type="number" name="jail" value="${p.jail}" required></div>
+          <div style="display:flex; gap:8px;"><button class="btn-primary" type="submit">حفظ</button><button class="btn-danger close-modal-btn" type="button">إلغاء</button></div>
+        `;
+      } else if (type === 'order') {
+        title.textContent = 'إضافة أمر / وثيقة للقسم';
+        form.innerHTML = `
+          <div class="form-group"><label>رقم الوثيقة</label><input name="id" value="DOC-0${appData.orders.length+1}" required></div>
+          <div class="form-group"><label>التصنيف</label><input name="tag" value="PROTOCOL" required></div>
+          <div class="form-group"><label>العنوان</label><input name="title" required></div>
+          <div class="form-group"><label>التفاصيل</label><textarea name="desc" rows="3" required></textarea></div>
+          <div style="display:flex; gap:8px;"><button class="btn-primary" type="submit">حفظ</button><button class="btn-danger close-modal-btn" type="button">إلغاء</button></div>
+        `;
+      }
+
+      document.getElementById('adminModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('adminModal').classList.remove('open');
+    }
+
+    function handleModalSubmit(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const obj = Object.fromEntries(fd.entries());
+
+      if (currentModalType === 'staffLogin') {
+        const ident = String(obj.identifier || '').trim().toLowerCase();
+        const pin = String(obj.pin || '').trim();
+        const found = (appData.staffUsers || []).find(
+          s => String(s.handle || '').trim().toLowerCase() === ident && String(s.pin || '').trim() === pin
+        );
+        if (found) {
+          activeStaffUser = found;
+          closeModal();
+          syncRoleClasses();
+          if (found.permissions && found.permissions.includes('points')) {
+            openTabByName('personnel');
+          }
+          renderAll();
+        } else {
+          alert('الإيميل/اليوزر أو الرمز الخاص غير صحيح!');
+        }
+        return;
+      }
+
+      if (currentModalType === 'staffManager') {
+        if (!Array.isArray(appData.staffUsers)) appData.staffUsers = [];
+        const selectedPerms = fd.getAll('permissions');
+        appData.staffUsers.push({
+          name: String(obj.name || '').trim(),
+          handle: String(obj.handle || '').trim(),
+          pin: String(obj.pin || '').trim(),
+          permissions: selectedPerms
+        });
+        saveData();
+        openStaffManagerModal();
+        return;
+      }
+
+      if (!hasPermission(currentModalType)) return;
+
+      if (currentModalType === 'officer') {
+        obj.rank = obj.rankSelect === '__CUSTOM__' ? (obj.rankCustom || '').trim() || 'Cadet' : obj.rankSelect;
+        delete obj.rankSelect;
+        delete obj.rankCustom;
+        obj.wings = fd.getAll('wings');
+        obj.points = Number(obj.points || 0);
+        if (editIndex >= 0) appData.officers[editIndex] = obj;
+        else appData.officers.push(obj);
+      } else if (currentModalType === 'promotion') {
+        const fromRank = obj.fromRankSelect === '__CUSTOM__' ? (obj.fromRankCustom || '').trim() || 'Cadet' : obj.fromRankSelect;
+        const toRank = obj.toRankSelect === '__CUSTOM__' ? (obj.toRankCustom || '').trim() || 'Officer l' : obj.toRankSelect;
+        const reqs = String(obj.reqsText || '').split('\n').map(s => s.trim()).filter(Boolean);
+        const promoObj = {
+          id: editIndex >= 0 ? (appData.promotions[editIndex].id || String(editIndex + 1)) : String(appData.promotions.length + 1),
+          fromRank, toRank,
+          points: (obj.points || '').trim(),
+          hours: (obj.hours || '').trim(),
+          duration: (obj.duration || '').trim(),
+          reqs,
+          note: (obj.note || '').trim()
+        };
+        if (editIndex >= 0) appData.promotions[editIndex] = promoObj;
+        else appData.promotions.push(promoObj);
+      } else if (currentModalType === 'protocol') {
+        const protoObj = { cat: obj.cat || 'ten', code: (obj.code || '').trim(), meaning: (obj.meaning || '').trim(), example: (obj.example || '').trim() };
+        if (editIndex >= 0) appData.protocols[editIndex] = protoObj;
+        else appData.protocols.push(protoObj);
+      } else if (currentModalType === 'coc') {
+        if (editIndex >= 0) appData.coc[editIndex] = obj;
+        else appData.coc.push(obj);
+      } else if (currentModalType === 'vehicle') {
+        obj.speed = Number(obj.speed || 0);
+        obj.seats = Number(obj.seats || 4);
+        if (editIndex >= 0) appData.vehicles[editIndex] = obj;
+        else appData.vehicles.push(obj);
+      } else if (currentModalType === 'penal') {
+        obj.fine = Number(obj.fine || 0);
+        obj.jail = Number(obj.jail || 0);
+        if (editIndex >= 0) appData.penalCode[editIndex] = obj;
+        else appData.penalCode.push(obj);
+      } else if (currentModalType === 'order') {
+        appData.orders.push(obj);
+      }
+
+      closeModal();
+      saveData();
+    }
+
+    document.addEventListener('click', (e) => {
+      const remStaffBtn = e.target.closest('.remove-staff-btn');
+      if (remStaffBtn) {
+        const sidx = Number(remStaffBtn.dataset.sidx);
+        appData.staffUsers.splice(sidx, 1);
+        saveData();
+        openStaffManagerModal();
+        return;
+      }
+
+      const ptsAdjBtn = e.target.closest('.pts-adj-btn');
+      if (ptsAdjBtn) {
+        adjustOfficerPoints(Number(ptsAdjBtn.dataset.idx), Number(ptsAdjBtn.dataset.delta));
+        return;
+      }
+
+      const ptsSetBtn = e.target.closest('.pts-set-btn');
+      if (ptsSetBtn) {
+        setOfficerPointsDirect(Number(ptsSetBtn.dataset.idx));
+        return;
+      }
+
+      const editBtn = e.target.closest('.edit-btn');
+      if (editBtn) {
+        openModal(editBtn.dataset.type, Number(editBtn.dataset.idx));
+        return;
+      }
+
+      const delBtn = e.target.closest('.del-btn');
+      if (delBtn) {
+        deleteItem(delBtn.dataset.key, Number(delBtn.dataset.idx), delBtn.dataset.perm);
+        return;
+      }
+
+      const cartBtn = e.target.closest('.cart-btn');
+      if (cartBtn) {
+        updateCart(cartBtn.dataset.id, Number(cartBtn.dataset.delta));
+        return;
+      }
+
+      if (e.target.closest('.close-modal-btn') || e.target.id === 'adminModal') {
+        closeModal();
+      }
+    });
+
+    document.getElementById('adminToggleBtn').addEventListener('click', toggleAdminMode);
+    document.getElementById('staffLoginBtn').addEventListener('click', openStaffLoginModal);
+    document.getElementById('staffLogoutBtn').addEventListener('click', () => {
+      activeStaffUser = null;
+      syncRoleClasses();
+    });
+    document.getElementById('exportBtn').addEventListener('click', exportConfig);
+    document.getElementById('resetBtn').addEventListener('click', resetDefaultData);
+    document.getElementById('officerSearch').addEventListener('input', renderOfficers);
+    document.getElementById('unitFilter').addEventListener('change', renderOfficers);
+    document.getElementById('penalSearch').addEventListener('input', renderPenalCode);
+    document.getElementById('promoFromFilter').addEventListener('change', renderPromotions);
+    document.getElementById('promoToFilter').addEventListener('change', renderPromotions);
+    document.getElementById('promoSearch').addEventListener('input', renderPromotions);
+    document.getElementById('protocolSearch').addEventListener('input', renderProtocols);
+    document.getElementById('copyVerdictBtn').addEventListener('click', copyVerdict);
+    document.getElementById('clearCalcBtn').addEventListener('click', clearCalculator);
+    document.getElementById('modalForm').addEventListener('submit', handleModalSubmit);
+
+    document.querySelectorAll('[data-open-modal]').forEach(btn => {
+      btn.addEventListener('click', () => openModal(btn.dataset.openModal));
+    });
+
+    document.querySelectorAll('#penalCatTabs .cat-tab').forEach(btn => {
+      btn.addEventListener('click', () => setPenalCat(btn.dataset.cat, btn));
+    });
+
+    document.querySelectorAll('#protocolCatTabs .cat-tab').forEach(btn => {
+      btn.addEventListener('click', () => setProtocolCat(btn.dataset.pcat, btn));
+    });
+  </script>
+</body>
+</html>
