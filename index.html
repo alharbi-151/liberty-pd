@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liberty PD — بوابة التقديم والانتساب</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090d;
+      --panel: #0d1118;
+      --card: #111620;
+      --border: #1e2636;
+      --gold: #f59e0b;
+      --gold-soft: rgba(245, 158, 11, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --text: #f3f4f6;
+      --muted: #8b949e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cairo', sans-serif;
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 1.5rem; }
+
+    /* Top Header */
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;
+    }
+    .nav-actions { display: flex; gap: 0.65rem; flex-wrap: wrap; }
+    .btn-ghost {
+      background: var(--panel); border: 1px solid var(--border);
+      color: var(--text); padding: 0.55rem 1rem; border-radius: 8px;
+      text-decoration: none; font-family: inherit; font-size: 0.88rem;
+      font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: 0.2s;
+    }
+    .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+    .btn-gold {
+      background: var(--gold); border: 1px solid var(--gold);
+      color: #090b0f; padding: 0.55rem 1.15rem; border-radius: 8px;
+      text-decoration: none; font-family: inherit; font-size: 0.88rem;
+      font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: 0.2s;
+    }
+    .btn-gold:hover { filter: brightness(1.08); }
+
+    .brand-box { display: flex; align-items: center; gap: 0.85rem; text-align: right; }
+    .brand-title { font-weight: 900; font-size: 1.05rem; letter-spacing: 0.5px; }
+    .brand-sub { font-size: 0.8rem; color: var(--muted); }
+    .badges-row { display: flex; gap: 0.5rem; margin-top: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+    .pill-green {
+      background: var(--green-soft); border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--green); font-size: 0.75rem; font-weight: 700;
+      padding: 0.2rem 0.65rem; border-radius: 999px;
+    }
+    .pill-dark {
+      background: var(--panel); border: 1px solid var(--border);
+      color: var(--muted); font-size: 0.72rem; padding: 0.22rem 0.65rem; border-radius: 6px;
+    }
+    .seal-box {
+      width: 48px; height: 48px; border-radius: 10px;
+      background: var(--gold-soft); border: 1px solid rgba(245, 158, 11, 0.45);
+      display: grid; place-items: center; color: var(--gold); font-weight: 900; font-size: 1.2rem;
+    }
+
+    /* Hero Card */
+    .hero-card {
+      background: linear-gradient(180deg, #101520 0%, #0b0e14 100%);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 2rem; margin-bottom: 1.5rem;
+      display: grid; grid-template-columns: 280px 1fr; gap: 2rem; align-items: center;
+    }
+    @media (max-width: 820px) { .hero-card { grid-template-columns: 1fr; } }
+
+    .side-controls { display: flex; flex-direction: column; gap: 0.75rem; }
+    .btn-outline-gold {
+      width: 100%; background: var(--gold-soft); border: 1px solid var(--gold);
+      color: var(--gold); padding: 0.75rem 1rem; border-radius: 8px;
+      font-family: inherit; font-weight: 800; font-size: 0.9rem; cursor: pointer;
+      text-decoration: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    .btn-pin {
+      width: 100%; background: var(--panel); border: 1px solid var(--border);
+      color: var(--text); padding: 0.75rem 1rem; border-radius: 8px;
+      font-family: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+      text-align: center;
+    }
+    .btn-pin:hover { border-color: var(--muted); }
+
+    .hero-main h1 { font-size: 2.35rem; font-weight: 900; margin-bottom: 0.75rem; }
+    .hero-main p { color: var(--muted); font-size: 0.98rem; max-width: 720px; }
+
+    .status-banner-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1.15rem 1.35rem; margin-top: 1.5rem;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.75rem;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .kpi-status { font-size: 1.3rem; font-weight: 900; color: var(--green); }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); }
+
+    /* Application Form Card */
+    .form-card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.75rem;
+    }
+    .form-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    @media (max-width: 820px) { .form-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 0.4rem; }
+    .field.span-2 { grid-column: 1 / -1; }
+    .field label { font-size: 0.85rem; font-weight: 700; }
+    .field input, .field textarea, .field select {
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); padding: 0.75rem 0.9rem; border-radius: 8px;
+      font-family: inherit; font-size: 0.9rem; width: 100%;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--gold); }
+    .submit-row { margin-top: 1.25rem; display: flex; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap; }
+
+    /* Question Editor Box inside Modal */
+    .q-editor-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.85rem;
+      margin-bottom: 0.75rem;
+    }
+    .q-editor-top {
+      display: grid;
+      grid-template-columns: 1fr 140px auto;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+    @media (max-width: 520px) { .q-editor-top { grid-template-columns: 1fr; } }
+    .q-editor-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .btn-danger-sm {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--red);
+      color: var(--red);
+      padding: 0.4rem 0.65rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
+      display: none; place-items: center; padding: 1rem; z-index: 99;
+    }
+    .modal-bg.open { display: grid; }
+    .modal-card {
+      background: var(--panel); border: 1px solid var(--gold);
+      border-radius: 12px; padding: 1.5rem; width: 100%; max-width: 540px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="nav-actions">
+        <a id="discordTopBtn" href="https://discord.gg/LC" target="_blank" class="btn-ghost">💬 ديسكورد السيرفر</a>
+        <a href="command.html" class="btn-gold">🛡️ القيادة الميدانية</a>
+      </div>
+
+      <div class="brand-box">
+        <div>
+          <div class="brand-title">LIBERTY PD <span class="pill-green">● متصل بـ Firebase</span></div>
+          <div class="brand-sub">بوابة التقديم والانتساب — أكاديمية شرطة Liberty PD</div>
+          <div class="badges-row">
+            <span class="pill-dark mono">SECTOR: LIBERTY CITY • PD</span>
+            <span class="pill-green" id="topOpenBadge">● التقديم مفتوح الآن</span>
+          </div>
+        </div>
+        <div class="seal-box">🛡️</div>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero-card">
+      <div class="side-controls">
+        <a id="discordJoinBtn" href="https://discord.gg/LC" target="_blank" class="btn-outline-gold">
+          <span>الانضمام لسيرفر الديسكورد ↗</span>
+        </a>
+        <button type="button" class="btn-pin" id="openPinBtn">إدارة التقديم والربط (PIN)</button>
+      </div>
+
+      <div class="hero-main">
+        <h1>Liberty PD — بوابة التقديم والانتساب</h1>
+        <p>
+          أكاديمية شرطة Liberty PD ترحب بالكوادر الجادة والمنضبطة للانضمام إلى صفوف الخدمة الميدانية.
+          التزم بالواقعية والانضباط العسكري، وتابع حالة الدفعات مباشرة عبر البوابة أو سيرفر الديسكورد الرسمي.
+        </p>
+
+        <div class="status-banner-box">
+          <div>
+            <div class="kpi-label">حالة القبول الفورية</div>
+            <div class="kpi-status" id="instantStatusText">مفتوح لاستقبال الطلبات</div>
+          </div>
+          <div class="kpi-sub mono" id="kpiSync">Sync: --:--:--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Application Form -->
+    <section class="form-card">
+      <div class="form-header">
+        <div>
+          <h2 style="font-size: 1.35rem; font-weight: 900;">استمارة التقديم على أكاديمية الشرطة</h2>
+          <p style="color: var(--muted); font-size: 0.88rem;">
+            يرجى تعبئة جميع الحقول بدقة ومصداقية، سيتم إصدار رقم تذكرة فوري وإرسال الملف إلى القيادة.
+          </p>
+        </div>
+        <span class="pill-green" id="formOpenTag">الاستمارة متاحة الآن</span>
+      </div>
+
+      <form id="recruitForm">
+        <div class="form-grid" id="dynamicQuestionsContainer"></div>
+
+        <div class="submit-row">
+          <button type="submit" class="btn-gold">إرسال طلب الالتحاق</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Admin PIN Modal -->
+  <div class="modal-bg" id="pinModal">
+    <div class="modal-card">
+      <h3 style="color: var(--gold); margin-bottom: 0.75rem;">إدارة التقديم والربط (PIN)</h3>
+      <div id="pinAuthStep">
+        <div class="field">
+          <label>أدخل رمز PIN</label>
+          <input type="password" id="pinInput" autocomplete="new-password" />
+        </div>
+        <div class="submit-row">
+          <button type="button" class="btn-gold" id="verifyPinBtn">دخول</button>
+          <button type="button" class="btn-ghost" id="closePinBtn1">إغلاق</button>
+        </div>
+      </div>
+
+      <div id="pinSettingsStep" style="display: none; max-height: 78vh; overflow-y: auto; padding-left: 0.25rem;">
+        <div class="field" style="margin-bottom: 0.75rem;">
+          <label>حالة التقديم الحالية</label>
+          <button type="button" id="toggleApplyBtn" class="btn-gold" style="width: 100%;">إغلاق التقديم</button>
+        </div>
+
+        <div class="field" style="margin-bottom: 0.75rem;">
+          <label>رابط سيرفر الديسكورد</label>
+          <input type="url" id="setDiscordUrl" />
+        </div>
+        <div class="field" style="margin-bottom: 0.75rem;">
+          <label>Discord Webhook URL (اختياري لاستقبال التقديمات والقرارات)</label>
+          <input type="url" id="setWebhook" placeholder="https://discord.com/api/webhooks/..." />
+        </div>
+
+        <hr style="border-color: rgba(255,255,255,0.1); margin: 1rem 0;" />
+
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; gap: 0.5rem; flex-wrap: wrap;">
+            <h4 style="color: var(--gold); margin: 0;">أسئلة التقديم (<span id="questionsCount">0</span>)</h4>
+            <button type="button" class="btn-ghost" id="addQuestionBtn" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; border-color: var(--gold); color: var(--gold);">+ إضافة سؤال</button>
+          </div>
+          <p style="color: var(--muted); font-size: 0.78rem; margin-bottom: 0.65rem;">
+            للأسئلة من نوع «خيارات» اكتب الخيارات مفصولة بفاصلة مثل: نعم، لا
+          </p>
+          <div id="questionsEditorList"></div>
+        </div>
+
+        <div class="submit-row" style="margin-bottom: 1.25rem;">
+          <button type="button" class="btn-gold" id="saveSettingsBtn">حفظ الإعدادات والأسئلة</button>
+          <button type="button" class="btn-ghost" id="closePinBtn2">إغلاق</button>
+        </div>
+
+        <hr style="border-color: rgba(255,255,255,0.1); margin: 1rem 0;" />
+
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h4 style="color: var(--gold); margin: 0;">الطلبات الواردة (<span id="appsCount">0</span>)</h4>
+            <button type="button" class="btn-ghost" id="clearAppsBtn" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">مسح الكل</button>
+          </div>
+          <div id="incomingAppsList" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAXbWgAxYOcydJCN7fAKzR1QnSIDmFCt10",
+      authDomain: "libretypd-v2.firebaseapp.com",
+      databaseURL: "https://libretypd-v2-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "libretypd-v2",
+      storageBucket: "libretypd-v2.firebasestorage.app",
+      messagingSenderId: "226021695869",
+      appId: "1:226021695869:web:98c272e1a1b9d1e61d2c14",
+      measurementId: "G-BXSRMSP3LN"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const DEFAULT_QUESTIONS = [
+      { id: 'q_ic_name', label: 'الاسم داخل المدينة (IC Name)', type: 'text', placeholder: 'مثال: طارق المنصور', options: '', required: true },
+      { id: 'q_real_age', label: 'العمر الحقيقي', type: 'number', placeholder: 'مثال: 22', options: '', required: true },
+      { id: 'q_discord', label: 'اسم المستخدم في ديسكورد', type: 'text', placeholder: 'مثال: tariq.lpd', options: '', required: true },
+      { id: 'q_exp', label: 'خبرة FiveM / الرول بلاي', type: 'textarea', placeholder: 'اذكر خبرتك السابقة في الرول بلاي والقطاعات الأمنية...', options: '', required: true }
+    ];
+
+    const PORTAL_DEFAULTS = {
+      pin: '4072',
+      discordUrl: 'https://discord.gg/LC',
+      webhookUrl: '',
+      applicationsOpen: true,
+      questions: DEFAULT_QUESTIONS
+    };
+
+    let portalConfig = {
+      ...PORTAL_DEFAULTS,
+      questions: DEFAULT_QUESTIONS.map(q => ({ ...q }))
+    };
+    let draftQuestions = [];
+    let portalApplications = [];
+
+    const configRef = ref(db, 'liberty_pd/portal_config');
+    const appsRef = ref(db, 'liberty_pd/applications');
+
+    function normalizeQuestions(raw) {
+      if (!Array.isArray(raw) || raw.length === 0) {
+        return DEFAULT_QUESTIONS.map(q => ({ ...q }));
+      }
+      return raw.map((q, idx) => ({
+        id: q.id || ('q_' + idx + '_' + Math.random().toString(36).slice(2, 6)),
+        label: String(q.label || '').trim() || `سؤال ${idx + 1}`,
+        type: ['text', 'number', 'textarea', 'select'].includes(q.type) ? q.type : 'text',
+        placeholder: String(q.placeholder || ''),
+        options: String(q.options || ''),
+        required: q.required !== false
+      }));
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function applyApplicationStatus() {
+      const isOpen = portalConfig.applicationsOpen !== false;
+      const formEl = document.getElementById('recruitForm');
+      const toggleBtn = document.getElementById('toggleApplyBtn');
+      const topBadge = document.getElementById('topOpenBadge');
+      const formTag = document.getElementById('formOpenTag');
+      const instantStatus = document.getElementById('instantStatusText');
+
+      if (formEl) formEl.style.display = isOpen ? '' : 'none';
+      if (toggleBtn) {
+        toggleBtn.textContent = isOpen ? 'إغلاق التقديم' : 'فتح التقديم';
+        toggleBtn.style.background = isOpen ? '#dc2626' : '#16a34a';
+        toggleBtn.style.color = '#fff';
+      }
+      if (topBadge) {
+        topBadge.textContent = isOpen ? '● التقديم مفتوح الآن' : '● التقديم مغلق الآن';
+      }
+      if (formTag) {
+        formTag.textContent = isOpen ? 'الاستمارة متاحة الآن' : 'الاستمارة مغلقة حالياً';
+      }
+      if (instantStatus) {
+        instantStatus.textContent = isOpen ? 'مفتوح لاستقبال الطلبات' : 'مغلق حالياً';
+      }
+    }
+
+    function renderDynamicForm() {
+      const container = document.getElementById('dynamicQuestionsContainer');
+      if (!container) return;
+
+      const qs = normalizeQuestions(portalConfig.questions);
+      container.innerHTML = qs.map((q) => {
+        const reqAttr = q.required ? 'required' : '';
+        const star = q.required ? ' *' : '';
+        const spanClass = q.type === 'textarea' ? 'field span-2' : 'field';
+        let inputHtml = '';
+
+        if (q.type === 'textarea') {
+          inputHtml = `<textarea id="${escapeHtml(q.id)}" rows="3" placeholder="${escapeHtml(q.placeholder)}" ${reqAttr}></textarea>`;
+        } else if (q.type === 'select') {
+          const opts = q.options
+            .split(/[,،\n]/)
+            .map(s => s.trim())
+            .filter(Boolean);
+          inputHtml = `
+            <select id="${escapeHtml(q.id)}" ${reqAttr}>
+              <option value="">اختر إجابة...</option>
+              ${opts.map(opt => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join('')}
+            </select>
+          `;
+        } else if (q.type === 'number') {
+          inputHtml = `<input type="number" id="${escapeHtml(q.id)}" placeholder="${escapeHtml(q.placeholder)}" ${reqAttr} />`;
+        } else {
+          inputHtml = `<input type="text" id="${escapeHtml(q.id)}" placeholder="${escapeHtml(q.placeholder)}" ${reqAttr} />`;
+        }
+
+        return `
+          <div class="${spanClass}">
+            <label for="${escapeHtml(q.id)}">${escapeHtml(q.label)}${star}</label>
+            ${inputHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function applyPortalConfig() {
+      portalConfig.questions = normalizeQuestions(portalConfig.questions);
+      document.getElementById('discordTopBtn').href = portalConfig.discordUrl || 'https://discord.com';
+      document.getElementById('discordJoinBtn').href = portalConfig.discordUrl || 'https://discord.com';
+      const now = new Date().toTimeString().slice(0, 8);
+      document.getElementById('kpiSync').textContent = 'Sync: ' + now;
+      applyApplicationStatus();
+      renderDynamicForm();
+    }
+
+    applyPortalConfig();
+
+    onValue(configRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const remote = snapshot.val();
+        portalConfig = {
+          ...PORTAL_DEFAULTS,
+          ...remote,
+          questions: normalizeQuestions(remote.questions)
+        };
+      } else {
+        set(configRef, PORTAL_DEFAULTS).catch(() => {});
+      }
+      applyPortalConfig();
+    });
+
+    onValue(appsRef, (snapshot) => {
+      const val = snapshot.val();
+      portalApplications = Array.isArray(val) ? val : (val ? Object.values(val) : []);
+      renderIncomingApplications();
+    });
+
+    function renderQuestionsEditor() {
+      const listEl = document.getElementById('questionsEditorList');
+      const countEl = document.getElementById('questionsCount');
+      if (!listEl || !countEl) return;
+
+      countEl.textContent = draftQuestions.length;
+
+      if (!draftQuestions.length) {
+        listEl.innerHTML = '<div style="color: var(--muted); font-size: 0.85rem; text-align: center; padding: 0.75rem;">لا توجد أسئلة حالياً، اضغط "+ إضافة سؤال".</div>';
+        return;
+      }
+
+      listEl.innerHTML = draftQuestions.map((q, idx) => `
+        <div class="q-editor-card" data-qidx="${idx}">
+          <div class="q-editor-top">
+            <input type="text" class="q-label-input" value="${escapeHtml(q.label)}" placeholder="نص السؤال..." />
+            <select class="q-type-select">
+              <option value="text" ${q.type === 'text' ? 'selected' : ''}>نص قصير</option>
+              <option value="number" ${q.type === 'number' ? 'selected' : ''}>رقم</option>
+              <option value="textarea" ${q.type === 'textarea' ? 'selected' : ''}>نص طويل</option>
+              <option value="select" ${q.type === 'select' ? 'selected' : ''}>خيارات</option>
+            </select>
+            <button type="button" class="btn-danger-sm q-del-btn">حذف</button>
+          </div>
+          <div class="q-editor-bottom">
+            <input type="text" class="q-extra-input" style="flex: 1; min-width: 180px; padding: 0.45rem 0.65rem; font-size: 0.82rem;"
+              value="${escapeHtml(q.type === 'select' ? q.options : q.placeholder)}"
+              placeholder="${q.type === 'select' ? 'الخيارات مفصولة بفاصلة: نعم، لا' : 'تلميح داخل الحقل (اختياري)...'}" />
+            <label style="display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+              <input type="checkbox" class="q-req-check" style="width: auto;" ${q.required ? 'checked' : ''} />
+              <span>إجباري</span>
+            </label>
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('.q-editor-card').forEach((card, idx) => {
+        const labelInp = card.querySelector('.q-label-input');
+        const typeSel = card.querySelector('.q-type-select');
+        const extraInp = card.querySelector('.q-extra-input');
+        const reqChk = card.querySelector('.q-req-check');
+        const delBtn = card.querySelector('.q-del-btn');
+
+        labelInp.addEventListener('input', () => {
+          draftQuestions[idx].label = labelInp.value;
+        });
+
+        typeSel.addEventListener('change', () => {
+          const prevType = draftQuestions[idx].type;
+          const newType = typeSel.value;
+          draftQuestions[idx].type = newType;
+          if (newType === 'select' && prevType !== 'select') {
+            draftQuestions[idx].options = extraInp.value;
+          } else if (newType !== 'select' && prevType === 'select') {
+            draftQuestions[idx].placeholder = extraInp.value;
+          }
+          renderQuestionsEditor();
+        });
+
+        extraInp.addEventListener('input', () => {
+          if (draftQuestions[idx].type === 'select') {
+            draftQuestions[idx].options = extraInp.value;
+          } else {
+            draftQuestions[idx].placeholder = extraInp.value;
+          }
+        });
+
+        reqChk.addEventListener('change', () => {
+          draftQuestions[idx].required = reqChk.checked;
+        });
+
+        delBtn.addEventListener('click', () => {
+          draftQuestions.splice(idx, 1);
+          renderQuestionsEditor();
+        });
+      });
+    }
+
+    function addNewQuestion() {
+      draftQuestions.push({
+        id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        label: '',
+        type: 'text',
+        placeholder: '',
+        options: '',
+        required: true
+      });
+      renderQuestionsEditor();
+    }
+
+    function openPinModal() {
+      document.getElementById('pinModal').classList.add('open');
+      document.getElementById('pinAuthStep').style.display = 'block';
+      document.getElementById('pinSettingsStep').style.display = 'none';
+      document.getElementById('pinInput').value = '';
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').classList.remove('open');
+    }
+
+    function verifyPin() {
+      if (document.getElementById('pinInput').value === String(portalConfig.pin)) {
+        document.getElementById('pinAuthStep').style.display = 'none';
+        document.getElementById('pinSettingsStep').style.display = 'block';
+        document.getElementById('setDiscordUrl').value = portalConfig.discordUrl;
+        document.getElementById('setWebhook').value = portalConfig.webhookUrl || '';
+        draftQuestions = normalizeQuestions(portalConfig.questions).map(q => ({ ...q }));
+        applyApplicationStatus();
+        renderQuestionsEditor();
+        renderIncomingApplications();
+      } else {
+        alert('رمز PIN غير صحيح');
+      }
+    }
+
+    function toggleApplications() {
+      portalConfig.applicationsOpen = !(portalConfig.applicationsOpen !== false);
+      applyApplicationStatus();
+      set(configRef, portalConfig).catch(err => console.error(err));
+    }
+
+    function savePortalSettings() {
+      const cleanedQuestions = draftQuestions
+        .map((q, idx) => ({
+          id: q.id || ('q_' + idx),
+          label: String(q.label || '').trim(),
+          type: q.type || 'text',
+          placeholder: q.type === 'select' ? '' : String(q.placeholder || '').trim(),
+          options: q.type === 'select' ? String(q.options || '').trim() : '',
+          required: q.required !== false
+        }))
+        .filter(q => q.label.length > 0);
+
+      if (!cleanedQuestions.length) {
+        alert('أضف سؤالاً واحداً على الأقل قبل الحفظ.');
+        return;
+      }
+
+      portalConfig.discordUrl = document.getElementById('setDiscordUrl').value.trim() || 'https://discord.com';
+      portalConfig.webhookUrl = document.getElementById('setWebhook').value.trim();
+      portalConfig.questions = cleanedQuestions;
+
+      applyPortalConfig();
+      set(configRef, portalConfig).catch(err => console.error(err));
+      closePinModal();
+      alert('تم حفظ الإعدادات والأسئلة في السحابة بنجاح');
+    }
+
+    function renderIncomingApplications() {
+      const listEl = document.getElementById('incomingAppsList');
+      const countEl = document.getElementById('appsCount');
+      if (!listEl || !countEl) return;
+
+      countEl.textContent = portalApplications.length;
+
+      if (portalApplications.length === 0) {
+        listEl.innerHTML = '<div style="color: #9ca3af; font-size: 0.9rem; text-align: center; padding: 1rem;">لا توجد طلبات واردة حالياً</div>';
+        return;
+      }
+
+      listEl.innerHTML = portalApplications.map((appItem, index) => {
+        const statusColor = appItem.status === 'مقبول مبدئياً' ? '#22c55e' : appItem.status === 'مرفوض' ? '#ef4444' : '#f59e0b';
+        const answers = Array.isArray(appItem.answers) && appItem.answers.length
+          ? appItem.answers
+          : [
+              appItem.icName && { label: 'الاسم داخل المدينة', value: appItem.icName },
+              appItem.realAge && { label: 'العمر الحقيقي', value: appItem.realAge },
+              appItem.discordUser && { label: 'الديسكورد', value: appItem.discordUser },
+              appItem.rpExperience && { label: 'الخبرة', value: appItem.rpExperience }
+            ].filter(Boolean);
+
+        const titleName = appItem.icName || (answers[0] && answers[0].value) || 'متقدم';
+
+        return `
+          <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 0.85rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
+              <strong style="color: var(--gold);">${escapeHtml(appItem.ticket)} — ${escapeHtml(titleName)}</strong>
+              <span style="color: ${statusColor}; font-size: 0.85rem; font-weight: bold;">${escapeHtml(appItem.status || 'قيد المراجعة')}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.84rem; color: #d1d5db; margin-bottom: 0.65rem;">
+              ${answers.map(a => `<div><span style="color: var(--muted);">${escapeHtml(a.label)}:</span> ${escapeHtml(a.value)}</div>`).join('')}
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+              <button type="button" class="status-action-btn" data-index="${index}" data-status="مقبول مبدئياً" style="flex: 1; background: #16a34a; color: #fff; border: none; border-radius: 6px; padding: 0.45rem; cursor: pointer; font-weight: bold;">قبول مبدئي</button>
+              <button type="button" class="status-action-btn" data-index="${index}" data-status="مرفوض" style="flex: 1; background: #dc2626; color: #fff; border: none; border-radius: 6px; padding: 0.45rem; cursor: pointer; font-weight: bold;">رفض</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.status-action-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          updateApplicationStatus(Number(btn.dataset.index), btn.dataset.status);
+        });
+      });
+    }
+
+    async function updateApplicationStatus(index, newStatus) {
+      const appItem = portalApplications[index];
+      if (!appItem) return;
+
+      appItem.status = newStatus;
+      renderIncomingApplications();
+      set(appsRef, portalApplications).catch(err => console.error(err));
+
+      if (portalConfig.webhookUrl) {
+        const displayLabel = appItem.icName || (appItem.answers && appItem.answers[0] && appItem.answers[0].value) || 'متقدم';
+        try {
+          await fetch(portalConfig.webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              content: `**تحديث حالة طلب التقديم — Liberty PD**\nرقم التذكرة: \`${appItem.ticket}\`\nالاسم: **${displayLabel}**\nالقرار: **${newStatus}**`
+            })
+          });
+        } catch (err) {
+          console.error('Webhook error:', err);
+        }
+      }
+    }
+
+    function clearAllApplications() {
+      if (!confirm('متأكد تبي تمسح جميع الطلبات الواردة؟')) return;
+      portalApplications = [];
+      renderIncomingApplications();
+      set(appsRef, []).catch(err => console.error(err));
+    }
+
+    async function submitApplication(e) {
+      e.preventDefault();
+      if (portalConfig.applicationsOpen === false) {
+        alert('التقديم مغلق حالياً');
+        return;
+      }
+
+      const qs = normalizeQuestions(portalConfig.questions);
+      const answers = qs.map(q => {
+        const el = document.getElementById(q.id);
+        return {
+          id: q.id,
+          label: q.label,
+          value: el ? String(el.value || '').trim() : ''
+        };
+      });
+
+      const ticket = 'LPD-' + Math.floor(1000 + Math.random() * 9000);
+      const data = {
+        ticket,
+        icName: (answers[0] && answers[0].value) || 'متقدم',
+        answers,
+        status: 'قيد المراجعة',
+        createdAt: new Date().toLocaleString('ar-SA')
+      };
+
+      const updatedApps = [data, ...portalApplications];
+      portalApplications = updatedApps;
+      renderIncomingApplications();
+      set(appsRef, updatedApps).catch(err => console.error(err));
+
+      if (portalConfig.webhookUrl) {
+        try {
+          await fetch(portalConfig.webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              embeds: [{
+                title: `📋 تقديم جديد على Liberty PD — تذكرة ${data.ticket}`,
+                color: 16106027,
+                fields: answers.map(a => ({
+                  name: a.label || 'سؤال',
+                  value: a.value || '-',
+                  inline: false
+                }))
+              }]
+            })
+          });
+        } catch (err) {
+          console.error('Webhook error:', err);
+        }
+      }
+
+      e.target.reset();
+      alert('تم إرسال طلب الالتحاق بنجاح! رقم التذكرة: ' + ticket);
+    }
+
+    document.getElementById('openPinBtn').addEventListener('click', openPinModal);
+    document.getElementById('closePinBtn1').addEventListener('click', closePinModal);
+    document.getElementById('closePinBtn2').addEventListener('click', closePinModal);
+    document.getElementById('verifyPinBtn').addEventListener('click', verifyPin);
+    document.getElementById('toggleApplyBtn').addEventListener('click', toggleApplications);
+    document.getElementById('addQuestionBtn').addEventListener('click', addNewQuestion);
+    document.getElementById('saveSettingsBtn').addEventListener('click', savePortalSettings);
+    document.getElementById('clearAppsBtn').addEventListener('click', clearAllApplications);
+    document.getElementById('recruitForm').addEventListener('submit', submitApplication);
+  </script>
+</body>
+</html>
